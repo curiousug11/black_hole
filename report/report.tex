@@ -1,38 +1,65 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[11pt,letterpaper]{article}
 
+% ---------------------------------------------------------------------------
+% Packages
+% ---------------------------------------------------------------------------
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{siunitx}
-\usepackage{caption}
-\usepackage{subcaption}
-\usepackage{float}
-\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
+\usepackage[round,authoryear]{natbib}
 \usepackage{xcolor}
-\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,
+            urlcolor=blue!45!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
 
-\graphicspath{{../figures/}}
-\sisetup{separate-uncertainty, per-mode=symbol, exponent-product=\times}
+% ---------------------------------------------------------------------------
+% Settings
+% ---------------------------------------------------------------------------
+\graphicspath{{figures/}}
+\sisetup{per-mode=symbol, exponent-product=\times, group-minimum-digits=5}
 \DeclareSIUnit{\angstrom}{\text{\AA}}
-\captionsetup{font=small,labelfont=bf}
+\crefname{equation}{Eq.}{Eqs.}
+\Crefname{equation}{Equation}{Equations}
 \setlength{\emergencystretch}{2em}
+\setlist{itemsep=2pt, topsep=4pt}
+% let floats share pages with text more readily
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
 
+% ---------------------------------------------------------------------------
+% Notation
+% ---------------------------------------------------------------------------
 \newcommand{\Msun}{M_\odot}
 \newcommand{\Mdot}{\dot M}
 \newcommand{\LEdd}{L_{\mathrm{Edd}}}
+\newcommand{\ledd}{\ell}                    % Eddington ratio L/L_Edd
 \newcommand{\rin}{r_{\mathrm{in}}}
 \newcommand{\rout}{r_{\mathrm{out}}}
+\newcommand{\rg}{r_{\mathrm{g}}}
 \newcommand{\Tmax}{T_{\max}}
 \newcommand{\nupk}{\nu_{\mathrm{peak}}}
-\newcommand{\rg}{r_{g}}
+\newcommand{\fcol}{f_{\mathrm{col}}}
+\newcommand{\al}{\alpha_\lambda}
+\newcommand{\code}[1]{\texttt{#1}}
 
-\title{\textbf{Thermal Emission from Geometrically Thin Accretion Disks:\\
-The Role of Black Hole Mass and Accretion Rate}}
+\title{\textbf{Thermal Emission from Thin Accretion Disks around Black Holes}\\[4pt]
+\large Scaling with mass and accretion rate, and a test against\\
+quasar and X-ray binary observations}
 \author{\textit{[Author name(s)]}}
 \date{\today}
 
@@ -41,927 +68,1101 @@ The Role of Black Hole Mass and Accretion Rate}}
 
 \begin{abstract}
 \noindent
-We investigate how black hole mass and accretion rate shape the thermal
-continuum of a geometrically thin, optically thick accretion disk. The disk is
-modelled as a set of concentric rings, each radiating as a blackbody at the
-local effective temperature of the steady Newtonian thin-disk solution with a
-zero-torque inner boundary at the Schwarzschild innermost stable circular
-orbit, as implemented in the published \texttt{agnpy} package, with the
-Planck function and physical constants taken from \texttt{astropy}. The
-emission of all rings is summed numerically to obtain the
-specific luminosity $L_\nu$ and the flux $F_\nu$ received by an observer at a
-given distance and inclination. The numerical scheme reproduces the analytic
-bolometric luminosity to a fractional accuracy of $5\times10^{-6}$ and
-converges as $N^{-2}$ in the number of rings. At a fixed Eddington ratio
-$L/\LEdd=0.1$, a $10\,\Msun$ black hole has a maximum disk temperature of
-$\Tmax=\SI{4.4e6}{K}$ and a spectral peak at $\approx\SI{0.94}{keV}$ (soft
-X-rays), while a $10^8\,\Msun$ black hole has $\Tmax=\SI{7.9e4}{K}$ and peaks
-at $\approx\SI{740}{\angstrom}$ (far ultraviolet). The two peaks differ by
-exactly $(10^7)^{1/4}\approx56$, reflecting the scaling
-$\Tmax\propto(\Mdot/M^2)^{1/4}$. The bolometric luminosity depends only on the
-accretion rate, $L=\Mdot c^2/12$, so the luminosity and the spectral peak
-together determine both $\Mdot$ and $M$. We compare the model with real
-observations. In SDSS quasars it matches the average far-ultraviolet
-continuum slope but is too blue in the near-ultraviolet and optical, where
-86--88\% of $\sim10^5$ quasars are redder than the disk predicted for their
-own mass and Eddington ratio. Fitted to 48 thermal-state RXTE spectra of the
-black hole binary LMC X-3, with its dynamically measured mass, it gives good
-fits (median $\chi^2_\nu=0.79$) with a nearly constant spectral hardening
-factor $f_{\mathrm{col}}=1.81\pm0.09$, close to the theoretical value of
-$\approx1.7$. We discuss the limitations imposed by neglecting
-general-relativistic effects, non-blackbody radiative transfer and additional
-emission components.
+Gas that accretes onto a black hole through a geometrically thin, optically
+thick disk radiates a multi-temperature blackbody spectrum. We use the
+standard Shakura--Sunyaev model to ask how the black hole mass $M$ and the
+accretion rate $\Mdot$ set that spectrum, and we test the answers against
+data. The disk temperature profile is taken from the \code{agnpy} package
+and the Planck function from \code{astropy}; we integrate over the disk with
+2000 logarithmically spaced rings, which reproduces the exact luminosity to
+5 parts in $10^6$. The model has a single temperature scale,
+$\Tmax\propto(\Mdot/M^2)^{1/4}$, and a luminosity $L=\Mdot c^2/12$ that
+depends on $\Mdot$ alone. At 10\% of the Eddington luminosity, the spectrum of
+a $10\,\Msun$ black hole peaks at \SI{0.94}{keV} and that of a
+$10^8\,\Msun$ black hole at \SI{740}{\angstrom}. The ratio of the two peak
+frequencies is exactly $(10^7)^{1/4}\approx56$, so the same physics produces
+X-rays in one case and ultraviolet light in the other. Against observations
+the model has mixed success. For about $10^5$ SDSS quasars it matches the
+median far-ultraviolet continuum slope, but 86--88\% of quasars are redder
+than predicted in the near-ultraviolet and optical. For the black hole binary
+LMC~X-3, with mass, inclination and distance fixed to published values, it
+fits 48 thermal-state RXTE spectra well (median $\chi^2_\nu=0.79$) with a
+nearly constant spectral hardening factor $\fcol=1.81\pm0.09$, close to the
+value of about 1.7 expected from disk-atmosphere theory. Pure blackbody
+emission is excluded.
 \end{abstract}
 
-\tableofcontents
-\bigskip
-
 % ===========================================================================
-\section{Introduction}
+\section{Introduction}\label{sec:intro}
 % ===========================================================================
 
-Accretion onto black holes is among the most efficient ways of converting
-rest-mass energy into radiation. Black holes span more than eight orders of
-magnitude in mass, from stellar-mass objects of
-$\sim5$--$20\,\Msun$ in X-ray binaries to supermassive black holes of
-$10^6$--$10^{10}\,\Msun$ in active galactic nuclei (AGN). Despite this range,
-the same basic physics is thought to operate in both: gas with angular
-momentum settles into a disk, viscous stresses transport angular momentum
-outward and allow the gas to spiral inward, and the gravitational energy
-released is radiated from the disk surface.
+Accretion onto a black hole is one of the most efficient ways to turn mass
+into radiation. Black holes span more than eight orders of magnitude in mass,
+from the ${\sim}5$--$20\,\Msun$ objects in X-ray binaries to the
+$10^6$--$10^{10}\,\Msun$ black holes in active galactic nuclei (AGN). The
+same process is thought to power both. Gas with angular momentum settles
+into a disk, viscous stresses carry angular momentum outward so that the gas
+can spiral inward, and the gravitational energy released is radiated from
+the disk surface.
 
-The standard model for this process is the geometrically thin, optically
-thick disk of \citet{ShakuraSunyaev1973}, reviewed by \citet{Pringle1981} and
-\citet{FrankKingRaine2002}. Because the disk is optically thick, each annulus
-radiates approximately as a blackbody, and because the temperature falls with
-radius, the total spectrum is a superposition of blackbodies with a range of
-temperatures. This ``multi-colour disk'' spectrum is used to describe the
-thermal component of X-ray binaries in their soft state
-\citep{Mitsuda1984,RemillardMcClintock2006} and the ``big blue bump'' seen in
-the optical--ultraviolet spectra of quasars \citep{Shields1978,Malkan1983}.
+The standard description of this process is the geometrically thin,
+optically thick disk of \citet{ShakuraSunyaev1973}; see \citet{Pringle1981}
+and \citet{FrankKingRaine2002} for reviews. Because the disk is optically
+thick, each annulus radiates roughly as a blackbody. Because the temperature
+falls with radius, the total spectrum is a sum of blackbodies with a range
+of temperatures. This ``multi-color disk'' spectrum describes the thermal
+component of black hole X-ray binaries in their soft state
+\citep{Mitsuda1984,RemillardMcClintock2006}. It is also the usual
+explanation of the ``big blue bump'' in the optical--ultraviolet spectra of
+quasars \citep{Shields1978,Malkan1983}.
 
-In this project we implement this model numerically and ask three
-questions:
+This report examines that model numerically and tests it against data. We
+address four questions:
 \begin{enumerate}
-  \item How do the black hole mass $M$ and accretion rate $\Mdot$ set the
-        disk temperature, the spectral peak and the total luminosity?
-  \item What flux would an observer at a given distance and inclination
-        measure?
-  \item Why does the same physical model put the emission of stellar-mass
-        black holes in the X-ray band and that of supermassive black holes
-        in the ultraviolet?
-  \item How well does the model describe real observations of quasars and
-        of a stellar-mass black hole?
+  \item How do the black hole mass $M$ and the accretion rate $\Mdot$ set the
+        disk temperature, the peak of the spectrum and the luminosity?
+  \item Why does one model place the emission of stellar-mass black holes in
+        the X-ray band and that of supermassive black holes in the
+        ultraviolet?
+  \item What flux does an observer at a given distance and inclination
+        measure, and what can be inferred from it?
+  \item How well does the model describe real quasars and a real
+        stellar-mass black hole?
 \end{enumerate}
-Section~\ref{sec:theory} summarises the physical model,
-Section~\ref{sec:method} describes the numerical method and its validation,
-Section~\ref{sec:results} presents the results,
-Section~\ref{sec:observations} compares the model with observations, and
-Section~\ref{sec:discussion} connects them to observables and discusses the
-limitations of the model.
+
+\Cref{sec:model} sets out the physical model. \Cref{sec:numerics} describes
+how we compute it and how the calculation is validated. \Cref{sec:results}
+presents the model predictions, and \cref{sec:observations} compares them
+with observations. \Cref{sec:discussion} discusses where the model succeeds,
+where it fails and what it leaves out, and \cref{sec:conclusions} summarizes.
+We use CGS units throughout.
 
 % ===========================================================================
-\section{Physical model}\label{sec:theory}
+\section{The thin-disk model}\label{sec:model}
 % ===========================================================================
 
-\subsection{Assumptions}
+\subsection{Assumptions}\label{sec:assumptions}
+
 We consider a steady, axisymmetric disk around a non-rotating black hole of
-mass $M$ accreting at a constant rate $\Mdot$. The disk is assumed to be
+mass $M$, fed at a constant rate $\Mdot$. Lengths are measured in units of
+the gravitational radius $\rg=GM/c^2$. The disk is assumed to be:
 \begin{itemize}
-  \item \emph{geometrically thin}, $H/r\ll1$, so that it can be treated as a
-        flat surface and radial pressure support is negligible;
+  \item \emph{geometrically thin}, with scale height $H\ll r$, so that it
+        can be treated as a flat surface in Keplerian rotation;
   \item \emph{optically thick}, so that each surface element radiates as a
         blackbody at its local effective temperature;
-  \item \emph{Keplerian and Newtonian}, with the inner edge at the innermost
+  \item \emph{Newtonian}, except that its inner edge lies at the innermost
         stable circular orbit (ISCO) of a Schwarzschild black hole,
-        $\rin=6\rg$, where $\rg=GM/c^2$ is the gravitational radius.
+        $\rin=6\rg$, inside which the gas falls in without radiating.
 \end{itemize}
-Unless stated otherwise the outer radius is $\rout=10^5\rg$.
+The disk extends to an outer radius $\rout=10^5\rg$ unless stated otherwise.
 
-\subsection{Radial temperature profile}
-Conservation of mass and angular momentum in a steady thin disk, together
-with the assumption that the viscous torque vanishes at $\rin$, gives the
-rate of energy dissipation per unit area of each face
-\citep{ShakuraSunyaev1973,FrankKingRaine2002}:
+\subsection{Temperature profile}\label{sec:temperature}
+
+In a steady disk, conservation of mass fixes the inflow rate at every radius
+and conservation of angular momentum fixes the viscous torque. If the torque
+vanishes at the inner edge, the energy dissipated per unit time and per unit
+area of each face of the disk is
+\citep{ShakuraSunyaev1973,FrankKingRaine2002}
 \begin{equation}
   D(r)=\frac{3GM\Mdot}{8\pi r^3}\left[1-\left(\frac{\rin}{r}\right)^{1/2}\right].
+  \label{eq:dissipation}
 \end{equation}
-In local thermal equilibrium this energy is radiated as a blackbody, so
-$\sigma T^4(r)=D(r)$ and
+This result does not depend on the nature or strength of the viscosity,
+which is why the model is predictive. Far from the inner edge, $D(r)$ is
+three times the local rate at which gravitational binding energy is
+released: the excess is energy carried outward from smaller radii by the
+viscous torque.
+
+An optically thick disk radiates this energy locally as a blackbody, so
+$\sigma T^4(r)=D(r)$, where $\sigma$ is the Stefan--Boltzmann constant. The
+effective temperature is therefore
 \begin{equation}
-  T(r)=T_*\left(\frac{\rin}{r}\right)^{3/4}\left[1-\left(\frac{\rin}{r}\right)^{1/2}\right]^{1/4},
+  T(r)=T_*\left(\frac{\rin}{r}\right)^{3/4}
+       \left[1-\left(\frac{\rin}{r}\right)^{1/2}\right]^{1/4},
   \qquad
-  T_*=\left(\frac{3GM\Mdot}{8\pi\sigma\rin^3}\right)^{1/4}.
+  T_*\equiv\left(\frac{3GM\Mdot}{8\pi\sigma\rin^3}\right)^{1/4}.
   \label{eq:Tr}
 \end{equation}
-Far from the inner edge $T\propto r^{-3/4}$. The temperature vanishes at
-$\rin$ and reaches its maximum at $r=\tfrac{49}{36}\rin$, where
+The profile has three features that shape everything that follows. Far from
+the black hole it is a power law, $T\propto r^{-3/4}$. At the inner edge it
+falls to zero, because of the zero-torque boundary condition. In between it
+reaches a maximum,
 \begin{equation}
-  \Tmax=\left[\frac{(36/49)^3}{7}\right]^{1/4}T_*\approx0.488\,T_*.
-\end{equation}
-Because $\rin\propto M$, the temperature scale obeys
-\begin{equation}
-  \Tmax\propto\left(\frac{\Mdot}{M^2}\right)^{1/4}.
-  \label{eq:Tscaling}
+  \Tmax=\left[\frac{(36/49)^3}{7}\right]^{1/4}T_*\approx0.488\,T_*
+  \qquad\text{at}\qquad r=\tfrac{49}{36}\,\rin\approx8.2\,\rg .
+  \label{eq:Tmax}
 \end{equation}
 
-\subsection{Luminosity and the Eddington limit}
-Integrating $2D(r)$ over both faces from $\rin$ to $\rout$ gives the exact
-bolometric luminosity. With $X=\rout/\rin$,
+\subsection{Luminosity and the Eddington ratio}\label{sec:luminosity}
+
+Integrating $D(r)$ over both faces of the disk gives the luminosity. For a
+disk that ends at $\rout=X\rin$,
 \begin{equation}
-  L=\frac{3GM\Mdot}{2\rin}\left[\left(1-\frac{1}{X}\right)-\frac{2}{3}\left(1-X^{-3/2}\right)\right]
-  \;\xrightarrow{X\to\infty}\;\frac{GM\Mdot}{2\rin}=\frac{\Mdot c^2}{12}.
+  L=\frac{3GM\Mdot}{2\rin}
+    \left[\left(1-\frac{1}{X}\right)-\frac{2}{3}\left(1-X^{-3/2}\right)\right]
+  \;\xrightarrow{\;X\to\infty\;}\;\frac{GM\Mdot}{2\rin}=\frac{\Mdot c^2}{12}.
   \label{eq:Lanalytic}
 \end{equation}
-The radiative efficiency of this Newtonian model is therefore $\eta=1/12$,
-and the luminosity depends on $\Mdot$ alone. We parametrise the accretion
-rate through the Eddington ratio $\lambda=L/\LEdd$, where
-\begin{equation}
-  \LEdd=\frac{4\pi GMm_pc}{\sigma_T}\approx\SI{1.26e38}{erg.s^{-1}}\left(\frac{M}{\Msun}\right)
-\end{equation}
-is the luminosity at which radiation pressure on electrons balances gravity
-for ionised hydrogen. The accretion rate is then
-$\Mdot=\lambda\LEdd/(\eta c^2)$; for a $10\,\Msun$ black hole at
-$\lambda=1$ this is $\Mdot=\SI{1.68e19}{g.s^{-1}}=2.7\times10^{-7}\,\Msun\,\mathrm{yr}^{-1}$.
-At fixed $\lambda$, $\Mdot\propto M$, so Eq.~\eqref{eq:Tscaling} gives
-$\Tmax\propto M^{-1/4}$: \emph{more massive black holes have cooler disks}.
+The disk radiates half of the gravitational potential energy released down
+to $\rin$; the other half remains as orbital kinetic energy and is carried
+into the black hole. With $\rin=6\rg$ the radiative efficiency
+$\eta\equiv L/\Mdot c^2$ is $1/12$. \emph{The luminosity depends on the
+accretion rate but not on the mass.}
 
-\subsection{Spectrum}
-Each annulus of area $dA=2\pi r\,dr$ per face emits isotropically with
-specific intensity $B_\nu(T)$, the Planck function \citep{RybickiLightman1979}
+A natural unit for the luminosity is the Eddington luminosity, at which
+radiation pressure on the electrons of ionized hydrogen balances gravity:
 \begin{equation}
-  B_\nu(T)=\frac{2h\nu^3}{c^2}\frac{1}{e^{h\nu/kT}-1}.
+  \LEdd=\frac{4\pi GMm_{\mathrm p}c}{\sigma_{\mathrm T}}
+       \approx\SI{1.26e38}{erg.s^{-1}}\left(\frac{M}{\Msun}\right).
+  \label{eq:LEdd}
 \end{equation}
-The specific luminosity emitted from both faces is
+We specify the accretion rate through the Eddington ratio
+$\ledd\equiv L/\LEdd$, so that $\Mdot=\ledd\,\LEdd/(\eta c^2)$. For a
+$10\,\Msun$ black hole at $\ledd=1$ this is \SI{1.68e19}{g.s^{-1}}, or
+$2.7\times10^{-7}\,\Msun\,\mathrm{yr}^{-1}$. Substituting into \cref{eq:Tr}
+gives the temperature scale in closed form,
 \begin{equation}
-  L_\nu=2\int_{\rin}^{\rout}\pi B_\nu\bigl(T(r)\bigr)\,2\pi r\,dr.
+  T_*=\left(\frac{\ledd\,m_{\mathrm p}c^5}
+                 {12\,\sigma\,\sigma_{\mathrm T}\,GM}\right)^{1/4},
+  \qquad\text{so that}\qquad
+  \Tmax\approx\SI{4.4e6}{K}
+        \left(\frac{M}{10\,\Msun}\right)^{-1/4}
+        \left(\frac{\ledd}{0.1}\right)^{1/4}.
+  \label{eq:Tscaling}
+\end{equation}
+In general $\Tmax\propto(\Mdot/M^2)^{1/4}$. At a fixed Eddington ratio,
+$\Mdot\propto M$ and so $\Tmax\propto M^{-1/4}$: \emph{more massive black
+holes have cooler disks.} The reason is geometric. The luminosity grows as
+$M$, but the area of the disk grows as $M^2$, so the flux through the
+surface, and with it the temperature, must fall.
+
+\subsection{Emergent spectrum and observed flux}\label{sec:spectrum}
+
+A surface element at temperature $T$ emits the Planck specific intensity
+\citep{RybickiLightman1979}
+\begin{equation}
+  B_\nu(T)=\frac{2h\nu^3}{c^2}\,\frac{1}{e^{h\nu/kT}-1},
+\end{equation}
+and hence a flux $\pi B_\nu$ per unit area. Summing over both faces of the
+disk, the specific luminosity is
+\begin{equation}
+  L_\nu=4\pi^2\int_{\rin}^{\rout}B_\nu\bigl(T(r)\bigr)\,r\,dr .
   \label{eq:Lnu}
 \end{equation}
-An observer at distance $D$ who views the disk at inclination $i$ (with
-$i=0$ face-on) sees a projected area $dA\cos i$, so the received flux
+An observer at distance $D$ sees one face of the disk. If the line of sight
+makes an angle $i$ with the disk axis ($i=0$ is face-on), each surface
+element subtends a solid angle reduced by $\cos i$, and the observed flux
 density is
 \begin{equation}
   F_\nu=\frac{\cos i}{D^2}\int_{\rin}^{\rout}B_\nu\bigl(T(r)\bigr)\,2\pi r\,dr
        =\frac{\cos i}{2\pi D^2}\,L_\nu .
   \label{eq:Fnu}
 \end{equation}
-
-The spectrum has three regimes. For $h\nu\ll kT(\rout)$ every annulus is in
-the Rayleigh--Jeans limit and $L_\nu\propto\nu^2$. For $h\nu\gg k\Tmax$ the
-spectrum is cut off exponentially, as in the Wien tail. In between, the
-substitution $x=h\nu/kT(r)$ with $T\propto r^{-3/4}$ gives
-$r\propto x^{4/3}\nu^{-4/3}$, and Eq.~\eqref{eq:Lnu} becomes
+The emission is therefore not isotropic. An observer who assumes that it is
+infers an ``isotropic-equivalent'' luminosity
 \begin{equation}
-  L_\nu\propto\nu^3\int\frac{r\,dr}{e^x-1}\propto\nu^3\,\nu^{-8/3}\int\frac{x^{5/3}\,dx}{e^x-1}\propto\nu^{1/3},
+  L_{\mathrm{iso}}\equiv4\pi D^2F=2\cos i\;L ,
+  \label{eq:Liso}
 \end{equation}
-the characteristic signature of a multi-temperature disk.
+which overestimates the true luminosity by up to a factor of two for a
+face-on disk and underestimates it for $i>\ang{60}$.
 
-% ===========================================================================
-\section{Numerical method}\label{sec:method}
-% ===========================================================================
+\subsection{Three spectral regimes}\label{sec:regimes}
 
-\subsection{Model implementation and software}\label{sec:software}
-Rather than re-deriving the disk model, we build on established, published
-software:
+The spectrum of \cref{eq:Lnu} has three parts.
 \begin{itemize}
-  \item \textbf{Disk model.} The temperature profile, Eq.~\eqref{eq:Tr}, is
-        taken from the \texttt{SSDisk} class of \texttt{agnpy}
-        \citep{Nigro2022}, an open-source, peer-reviewed Python package for
-        the radiative processes of active galactic nuclei. \texttt{SSDisk}
-        implements the \citet{ShakuraSunyaev1973} disk with a zero-torque
-        inner boundary, following \citet{DermerMenon2009}. agnpy describes a
-        disk by $(M, L_{\mathrm{disk}}, \eta, \rin, \rout)$; we pass
-        $L_{\mathrm{disk}}=\eta\Mdot c^2$ with $\eta=1/12$, so agnpy's
-        accretion rate equals ours exactly.
-  \item \textbf{Planck function and constants.} $B_\nu(T)$ is evaluated
-        with the \texttt{BlackBody} model of \texttt{astropy}
-        \citep{Astropy2022}, and all physical constants come from
-        \texttt{astropy.constants} (CODATA 2018 and IAU 2015 values).
+  \item \emph{Low frequencies}, $h\nu\ll kT(\rout)$. Every annulus is in its
+        Rayleigh--Jeans tail, so $L_\nu\propto\nu^2$.
+  \item \emph{High frequencies}, $h\nu\gg k\Tmax$. Only the hottest gas
+        contributes, and the spectrum falls exponentially (a Wien tail).
+  \item \emph{Intermediate frequencies}. Each frequency is dominated by the
+        annulus whose blackbody peaks there. With $T\propto r^{-3/4}$, the
+        substitution $x=h\nu/kT(r)$ gives $r\propto(x/\nu)^{4/3}$ and
+        \begin{equation}
+          L_\nu\;\propto\;\nu^3\int\frac{r\,dr}{e^x-1}
+               \;\propto\;\nu^{3-8/3}\int\frac{x^{5/3}\,dx}{e^x-1}
+               \;\propto\;\nu^{1/3}.
+          \label{eq:onethird}
+        \end{equation}
 \end{itemize}
-What this project adds is the integration over the disk
-(Section~\ref{sec:rings}). agnpy can also compute the disk spectrum itself
-(\texttt{SSDisk.evaluate\_multi\_T\_bb\_sed}), using the same flux formula as
-Eq.~\eqref{eq:Fnu}, but it integrates over 100 \emph{linearly} spaced radii.
-That is accurate for compact disks, the case agnpy was designed for, but for
-$\rout=10^5\rg$ the grid spacing is $\sim10^3\rg$ and the hot inner disk is
-not resolved. We therefore use agnpy's temperature profile with our own
-logarithmically spaced ring sum, and verify the two against each other in
-Section~\ref{sec:validation}.
+The $\nu^{1/3}$ law is the signature of a multi-temperature disk. In
+$\nu L_\nu$, which shows where the power emerges, it becomes $\nu^{4/3}$, so
+most of the energy is radiated near the high-frequency end, by the hot inner
+disk. The shape of the spectrum in units of $k\Tmax/h$ depends only on
+$\rout/\rin$. Mass and accretion rate enter only through $\Tmax$ and the
+normalization.
 
-The same Shakura--Sunyaev spectrum is also standard in X-ray astronomy: it
-is available in XSPEC \citep{Arnaud1996} as \texttt{ezdiskbb}
-\citep{Zimmerman2005}, which uses the same zero-torque profile, and in the
-simpler \texttt{diskbb} \citep{Mitsuda1984}, which uses a pure
+% ===========================================================================
+\section{Numerical implementation}\label{sec:numerics}
+% ===========================================================================
+
+\subsection{Software}\label{sec:software}
+
+The model is built on published software. The temperature profile of
+\cref{eq:Tr} comes from the \code{SSDisk} class of \code{agnpy}
+\citep{Nigro2022}, a peer-reviewed Python package for the radiative processes
+of AGN, which implements the Shakura--Sunyaev disk following
+\citet{DermerMenon2009}. The Planck function is the \code{BlackBody} model
+of \code{astropy} \citep{Astropy2022}, and all physical constants are taken
+from \code{astropy.constants}.
+
+\code{agnpy} can also compute the disk spectrum, using the same expression
+as \cref{eq:Fnu}. However, it integrates over 100 linearly spaced radii.
+That is adequate for the compact disks it was designed for, but with
+$\rout=10^5\rg$ the grid points are $10^3\rg$ apart and the hot inner disk
+is not resolved. We therefore take the temperature profile from
+\code{agnpy} and perform the integration ourselves
+(\cref{sec:ringsum}), and we check the two calculations against each other
+where both are valid (\cref{sec:validation}).
+
+The same spectrum is widely used to fit X-ray data. In the XSPEC
+package \citep{Arnaud1996} it is available as \code{ezdiskbb}
+\citep{Zimmerman2005}, which has the zero-torque profile used here, and as
+the simpler \code{diskbb} \citep{Mitsuda1984}, which assumes a pure
 $T\propto r^{-3/4}$ law.
 
-\subsection{Ring discretisation}\label{sec:rings}
-The code (\texttt{accretion\_disk/disk.py}) works in CGS units throughout.
-The disk is divided into $N$ rings whose
-edges $r_0=\rin<r_1<\dots<r_N=\rout$ are logarithmically spaced, so every
-decade in radius receives equal resolution. Ring $k$ is assigned the
-temperature $T_k=T(\bar r_k)$ at its geometric-mean radius
-$\bar r_k=\sqrt{r_kr_{k+1}}$ and the one-face area
-$A_k=\pi(r_{k+1}^2-r_k^2)$. Equations~\eqref{eq:Lnu} and~\eqref{eq:Fnu}
-become sums over rings,
+\subsection{Ring sum}\label{sec:ringsum}
+
+We divide the disk into $N$ rings with logarithmically spaced edges
+$\rin=r_0<r_1<\dots<r_N=\rout$, so that every decade in radius is equally
+well resolved. Ring $k$ has the one-face area $A_k=\pi(r_{k+1}^2-r_k^2)$ and
+the temperature $T_k=T(\bar r_k)$ at its geometric-mean radius
+$\bar r_k=\sqrt{r_kr_{k+1}}$. \Cref{eq:Lnu,eq:Fnu} become
 \begin{equation}
-  L_\nu=2\pi\sum_{k=0}^{N-1}B_\nu(T_k)\,A_k,\qquad
-  F_\nu=\frac{\cos i}{D^2}\sum_{k=0}^{N-1}B_\nu(T_k)\,A_k ,
+  L_\nu=2\pi\sum_{k=0}^{N-1}B_\nu(T_k)\,A_k ,
+  \qquad
+  F_\nu=\frac{\cos i}{D^2}\sum_{k=0}^{N-1}B_\nu(T_k)\,A_k .
   \label{eq:ringsum}
 \end{equation}
-which are evaluated for all frequencies at once as a matrix--vector product.
-The default is $N=2000$. The Planck function is set to exactly zero for
-$h\nu/kT>600$, where it is below $10^{-255}$ of its peak, to avoid
-floating-point overflow in the Wien tail.
+We use $N=2000$ by default. The Planck function is set to zero where
+$h\nu/kT>600$, far out in the Wien tail, to avoid floating-point overflow.
 
-Figure~\ref{fig:rings} illustrates the method: grouping the 2000 rings into
-eight zones shows that each zone contributes a nearly blackbody spectrum,
-while their sum is the broad multi-temperature disk spectrum.
+\Cref{fig:rings} shows how the sum builds the spectrum. Each group of rings
+radiates nearly as a single blackbody. Hot inner rings dominate at high
+frequencies. Cool outer rings are intrinsically fainter per unit area but
+far larger, and dominate at low frequencies. The total is much broader than
+any one blackbody.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.75\textwidth]{fig8_ring_decomposition.png}
-  \caption{Decomposition of the disk spectrum of a $10\,\Msun$ black hole at
-  $\lambda=0.1$. Coloured curves show the summed emission of eight zones of
-  250 rings each, from the hot inner zone (dark) to the cool outer zone
-  (light); the black curve is the total. Each zone is close to a blackbody,
-  but the total is much broader.}
+  \includegraphics[width=0.74\textwidth]{fig8_ring_decomposition.pdf}
+  \caption{How the ring sum builds the disk spectrum, for a $10\,\Msun$
+  black hole at $\ledd=0.1$. The 2000 rings are grouped into eight zones of
+  250 rings each. Colored curves show the emission of each zone, from the
+  hot inner zone (dark) to the cool outer zone (light). The black curve is
+  the total.}
   \label{fig:rings}
 \end{figure}
 
-\subsection{Derived quantities}
-The bolometric luminosity is computed directly from the rings as
-$L=2\sigma\sum_kT_k^4A_k$. The peak frequency $\nupk$ of $\nu L_\nu$ is found
-on a logarithmic grid of 4000 frequencies spanning $10^{-5}$ to $40$ times
-$k\Tmax/h$; the grid maximum is refined by fitting a parabola to the three
-neighbouring points in $\log\nu$--$\log(\nu L_\nu)$ space. Scaling the grid
-with $\Tmax$ gives the same relative resolution for every mass and
-accretion rate.
+Two quantities are derived from the rings. The bolometric luminosity is
+$L=2\sigma\sum_kT_k^4A_k$. The peak frequency $\nupk$ is the maximum of
+$\nu L_\nu$ on a logarithmic grid of 4000 frequencies between $10^{-5}$ and
+$40$ times $k\Tmax/h$, refined by fitting a parabola through the three
+highest points in log--log space.
 
 \subsection{Validation}\label{sec:validation}
-The implementation is checked by an automated test suite
-(\texttt{tests/test\_disk.py}, 22 tests). Table~\ref{tab:validation}
-summarises the main checks against analytic results and against agnpy.
 
-\begin{table}[H]
+The code is checked by an automated test suite. \Cref{tab:validation} lists
+the main tests. They cover the building blocks, the integrated luminosity,
+the spectral slopes of \cref{sec:regimes} and the scalings of
+\cref{sec:luminosity}.
+
+\begin{table}[tbp]
   \centering
-  \caption{Validation of the numerical model against analytic results and
-  against agnpy.}
+  \caption{Checks of the numerical model against exact results and against
+  \code{agnpy}. Deviations are fractional.}
   \label{tab:validation}
-  \begin{tabular}{@{}ll@{}}
+  \small
+  \begin{tabular}{@{}lll@{}}
     \toprule
-    Check & Result \\
+    Quantity & Compared with & Result \\
     \midrule
-    $\pi\int B_\nu\,d\nu=\sigma T^4$ & agrees to $<10^{-4}$ \\
-    Ring sum of $\sigma T^4$ vs.\ Eq.~\eqref{eq:Lanalytic} & $5.4\times10^{-6}$ ($N=2000$) \\
-    $\int L_\nu\,d\nu$ vs.\ Eq.~\eqref{eq:Lanalytic} & $9.5\times10^{-6}$ \\
-    Location and value of $\Tmax$ & $r=\tfrac{49}{36}\rin$, $\Tmax=0.488\,T_*$ \\
-    Low-frequency slope & $L_\nu\propto\nu^{2.00}$ \\
-    Intermediate slope ($\rout=10^8\rg$) & $L_\nu\propto\nu^{0.33}$ \\
-    Mass scaling at fixed $\lambda$ & $\nupk\propto M^{-0.2500}$ \\
-    Accretion-rate scaling at fixed $M$ & $\nupk\propto\Mdot^{0.2500}$, $L\propto\Mdot^{1.000}$ \\
-    Observer geometry & $F_\nu\propto\cos i/D^2$, face-on $F_\nu=L_\nu/2\pi D^2$ \\
-    $T(r)$ vs.\ closed form, Eq.~\eqref{eq:Tr} & identical to $<10^{-10}$ \\
-    $\nu F_\nu$ vs.\ agnpy SED ($\rout=50\rg$) & agrees to $<\SI{0.3}{\percent}$ \\
+    $\pi\int B_\nu\,d\nu$ & $\sigma T^4$ & agrees to $<10^{-4}$ \\
+    $T(r)$ from \code{agnpy} & \cref{eq:Tr} & agrees to $<10^{-10}$ \\
+    Radius and value of $\Tmax$ & \cref{eq:Tmax} & $\tfrac{49}{36}\rin$, $0.488\,T_*$ \\
+    Ring sum of $\sigma T^4$ ($N=2000$) & \cref{eq:Lanalytic} & deviation $5.4\times10^{-6}$ \\
+    $\int L_\nu\,d\nu$ & \cref{eq:Lanalytic} & deviation $9.5\times10^{-6}$ \\
+    Low-frequency slope of $L_\nu$ & $\nu^{2}$ & $\nu^{2.00}$ \\
+    Intermediate slope ($\rout=10^8\rg$) & $\nu^{1/3}$ & $\nu^{0.33}$ \\
+    $\nupk$ versus $M$ at fixed $\ledd$ & $M^{-1/4}$ & $M^{-0.2500}$ \\
+    $\nupk$ and $L$ versus $\Mdot$ at fixed $M$ & $\Mdot^{1/4}$, $\Mdot$ & $\Mdot^{0.2500}$, $\Mdot^{1.000}$ \\
+    $F_\nu$ versus $i$ and $D$ & \cref{eq:Fnu} & exact \\
+    $\nu F_\nu$ ($\rout=50\rg$) & \code{agnpy} spectrum & agrees to $<\SI{0.3}{\percent}$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Figure~\ref{fig:convergence} shows the convergence of the ring sum. The
-error in the bolometric luminosity falls as $N^{-2}$, as expected for a
-midpoint-type rule; about 100 rings give \SI{0.2}{\percent} accuracy, and
-the default of 2000 rings gives errors well below $10^{-5}$, negligible
-compared with the physical uncertainties of the model.
+\paragraph{Convergence.} \Cref{fig:convergence} shows the error of the ring
+sum as a function of $N$. It falls as $N^{-2}$, as expected for a
+midpoint rule. About 100 rings already give \SI{0.2}{\percent} accuracy in the
+luminosity. With 2000 rings the error is below $10^{-5}$, far smaller than
+the physical uncertainties of the model.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.62\textwidth]{fig7_convergence.png}
-  \caption{Fractional error of the bolometric luminosity (relative to
-  Eq.~\ref{eq:Lanalytic}) and of the peak frequency (relative to a
-  20\,000-ring calculation) as a function of the number of rings $N$.}
+  \includegraphics[width=0.6\textwidth]{fig7_convergence.pdf}
+  \caption{Convergence of the ring sum for a disk extending from $6$ to
+  $10^5\,\rg$. The error of the bolometric luminosity is measured against
+  \cref{eq:Lanalytic}, and that of the peak frequency against a
+  20\,000-ring calculation.}
   \label{fig:convergence}
 \end{figure}
 
-Figure~\ref{fig:agnpy} compares our ring sum with agnpy's own spectrum
-calculation. For compact disks ($\rout\le50\rg$), where agnpy's 100-point
-linear grid is adequate, the two agree to \SI{0.1}{\percent} at all
-frequencies that carry significant flux. This confirms that our code
-computes the same Shakura--Sunyaev spectrum as the published package. As
-$\rout$ grows, agnpy's grid becomes too coarse to resolve the inner disk: at
-$\rout=10^3\rg$ it underestimates the flux at $h\nu=10\,k\Tmax$ by a factor
-of five, and at $\rout=10^5\rg$ it misses the spectral peak entirely.
+\paragraph{Comparison with \code{agnpy}.} \Cref{fig:agnpy} compares our
+spectrum with the one computed by \code{agnpy} itself. For compact disks
+($\rout\le50\rg$) the two agree to about \SI{0.1}{\percent} at every
+frequency that carries significant flux. Our code therefore computes the
+same spectrum as the published package. For larger disks, \code{agnpy}'s
+linear grid loses the inner disk. At $\rout=10^3\rg$ it underestimates the
+flux at $h\nu=10\,k\Tmax$ by a factor of five, and at $\rout=10^5\rg$ it
+misses the spectral peak altogether. This is why a logarithmic ring sum is
+needed.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\textwidth]{fig9_agnpy_crosscheck.png}
-  \caption{(a) $\nu F_\nu$ of a $10\,\Msun$ disk at $\lambda=0.1$
-  (\SI{8}{kpc}, $i=\ang{60}$) from our ring sum (solid) and from agnpy's
-  built-in integration (dashed), for $\rout=50\rg$ (the curves overlap) and
-  $\rout=10^5\rg$. (b) Ratio of agnpy's result to the ring sum for several
-  disk sizes.}
+  \includegraphics[width=\textwidth]{fig9_agnpy_crosscheck.pdf}
+  \caption{Comparison with the spectrum computed by \code{agnpy}, for a
+  $10\,\Msun$ black hole at $\ledd=0.1$, $D=\SI{8}{kpc}$ and $i=\ang{60}$.
+  (a) Our ring sum (solid) and \code{agnpy}'s integration (dashed) for a
+  compact disk, where the curves coincide, and for $\rout=10^5\rg$. (b)
+  Ratio of the \code{agnpy} result to the ring sum for four disk sizes.}
   \label{fig:agnpy}
 \end{figure}
 
 % ===========================================================================
-\section{Results}\label{sec:results}
+\section{Model results}\label{sec:results}
 % ===========================================================================
 
-We adopt two representative systems, both accreting at $\lambda=0.1$:
+\subsection{Two representative systems}\label{sec:fiducial}
+
+We follow two systems throughout, chosen to represent the two classes of
+accreting black hole:
 \begin{itemize}
   \item a \textbf{stellar-mass black hole} of $10\,\Msun$ at
-        $D=\SI{8}{kpc}$ viewed at $i=\ang{60}$, typical of a Galactic X-ray
-        binary;
+        $D=\SI{8}{kpc}$, seen at $i=\ang{60}$, like a Galactic X-ray binary;
   \item a \textbf{supermassive black hole} of $10^8\,\Msun$ at
-        $D=\SI{100}{Mpc}$ viewed at $i=\ang{30}$, typical of a Seyfert
-        nucleus or quasar.
+        $D=\SI{100}{Mpc}$, seen at $i=\ang{30}$, like a nearby luminous AGN.
 \end{itemize}
-Their properties at three Eddington ratios are listed in
-Table~\ref{tab:summary}.
+Both accrete at $\ledd=0.1$ unless stated otherwise. \Cref{tab:summary}
+lists their properties at three Eddington ratios.
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
-  \caption{Disk properties of the representative systems. $\nupk$ and
-  $E_{\mathrm{peak}}=h\nupk$ refer to the peak of $\nu L_\nu$;
-  $F_{\mathrm{bol}}$ is the bolometric flux at the stated distance and
-  inclination ($D=\SI{8}{kpc}$, $i=\ang{60}$ for $10\,\Msun$;
-  $D=\SI{100}{Mpc}$, $i=\ang{30}$ for $10^8\,\Msun$).}
+  \caption{Model properties of the two representative systems. The peak
+  frequency $\nupk$, energy $E_{\mathrm{peak}}=h\nupk$ and wavelength
+  $\lambda_{\mathrm{peak}}=c/\nupk$ refer to the maximum of $\nu L_\nu$.
+  $F_{\mathrm{bol}}$ is the bolometric flux at the distance and inclination
+  given in the text.}
   \label{tab:summary}
   \small
-  \begin{tabular}{@{}lccccccc@{}}
+  \begin{tabular}{@{}lcccccccc@{}}
     \toprule
-    $M$ & $L/\LEdd$ & $\Mdot$ & $L_{\mathrm{bol}}$ & $\Tmax$ & $\nupk$ & $E_{\mathrm{peak}}$ & $F_{\mathrm{bol}}$ \\
-    $[\Msun]$ & & [$\Msun\,\mathrm{yr}^{-1}$] & [erg\,s$^{-1}$] & [K] & [Hz] & [keV] & [erg\,s$^{-1}$\,cm$^{-2}$] \\
+    $M$ & $\ledd$ & $\Mdot$ & $L$ & $\Tmax$ & $\nupk$ &
+      $E_{\mathrm{peak}}$ & $\lambda_{\mathrm{peak}}$ & $F_{\mathrm{bol}}$ \\
+    $[\Msun]$ & & [$\Msun\,\mathrm{yr}^{-1}$] & [erg\,s$^{-1}$] & [K] & [Hz] &
+      [keV] & [\AA] & [erg\,s$^{-1}$\,cm$^{-2}$] \\
     \midrule
-    10 & 0.01 & \num{2.7e-9} & \num{1.26e37} & \num{2.49e6} & \num{1.28e17} & 0.53 & \num{1.6e-9} \\
-    10 & 0.1  & \num{2.7e-8} & \num{1.26e38} & \num{4.42e6} & \num{2.27e17} & 0.94 & \num{1.6e-8} \\
-    10 & 1    & \num{2.7e-7} & \num{1.26e39} & \num{7.86e6} & \num{4.04e17} & 1.67 & \num{1.6e-7} \\
+    10 & 0.01 & \num{2.7e-9} & \num{1.26e37} & \num{2.49e6} & \num{1.28e17} & 0.53 & 23.5 & \num{1.6e-9} \\
+    10 & 0.1  & \num{2.7e-8} & \num{1.26e38} & \num{4.42e6} & \num{2.27e17} & 0.94 & 13.2 & \num{1.6e-8} \\
+    10 & 1    & \num{2.7e-7} & \num{1.26e39} & \num{7.86e6} & \num{4.04e17} & 1.67 & 7.4 & \num{1.6e-7} \\
     \midrule
-    $10^8$ & 0.01 & \num{2.7e-2} & \num{1.26e44} & \num{4.42e4} & \num{2.27e15} & 0.0094 & \num{1.8e-10} \\
-    $10^8$ & 0.1  & \num{2.7e-1} & \num{1.26e45} & \num{7.86e4} & \num{4.04e15} & 0.0167 & \num{1.8e-9} \\
-    $10^8$ & 1    & \num{2.7}    & \num{1.26e46} & \num{1.40e5} & \num{7.18e15} & 0.0297 & \num{1.8e-8} \\
+    $10^8$ & 0.01 & \num{2.7e-2} & \num{1.26e44} & \num{4.42e4} & \num{2.27e15} & 0.0094 & 1320 & \num{1.8e-10} \\
+    $10^8$ & 0.1  & \num{2.7e-1} & \num{1.26e45} & \num{7.86e4} & \num{4.04e15} & 0.0167 & 742 & \num{1.8e-9} \\
+    $10^8$ & 1    & \num{2.7}    & \num{1.26e46} & \num{1.40e5} & \num{7.18e15} & 0.0297 & 417 & \num{1.8e-8} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{Temperature structure}
-Figure~\ref{fig:Tprofile} shows the temperature profiles of the two systems.
-Expressed in units of $\rg$, the profiles have identical shapes: a steep rise
-from zero at the ISCO, a maximum at $8.2\,\rg$, and a $T\propto r^{-3/4}$
-decline. Only the normalisation differs. The inner disk of the
-$10\,\Msun$ black hole reaches $\SI{4.4e6}{K}$, while that of the
-$10^8\,\Msun$ black hole reaches only $\SI{7.9e4}{K}$, even though it
-radiates $10^7$ times more power. The ratio of the two temperatures is
-exactly $(10^7)^{1/4}=56.2$, as required by Eq.~\eqref{eq:Tscaling}. The
-supermassive disk can be cooler because its emitting area, $\propto M^2$,
-is $10^{14}$ times larger. The zero-torque boundary condition lowers the
-temperature at the maximum by a factor of $7^{1/4}\approx1.6$ relative to
-the pure power law (dotted lines), and drives it to zero at $\rin$.
+\subsection{Temperature structure}\label{sec:res-temperature}
 
-\begin{figure}[H]
+\Cref{fig:Tprofile} shows the temperature profiles. In units of $\rg$ the
+two curves have the same shape: a steep rise from zero at the ISCO, a
+maximum at $8.2\,\rg$ and a decline as $r^{-3/4}$. The zero-torque boundary
+lowers the peak temperature by a factor $7^{1/4}\approx1.6$ relative to the
+pure power law.
+
+Only the normalization differs between the two systems. The disk of the
+$10\,\Msun$ black hole reaches \SI{4.4e6}{K}. That of the $10^8\,\Msun$
+black hole reaches only \SI{7.9e4}{K}, although it radiates $10^7$ times
+more power, because its surface area is $10^{14}$ times larger. The ratio of
+the two temperatures is $(10^7)^{1/4}=56.2$, as \cref{eq:Tscaling} requires.
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.72\textwidth]{fig1_temperature_profiles.png}
-  \caption{Effective temperature as a function of radius for a $10\,\Msun$
-  and a $10^8\,\Msun$ black hole at $\lambda=0.1$. Dots mark $\Tmax$ at
-  $r=\tfrac{49}{36}\rin$; dotted lines show the $T\propto r^{-3/4}$ power law
-  without the inner-boundary factor.}
+  \includegraphics[width=0.74\textwidth]{fig1_temperature_profiles.pdf}
+  \caption{Effective temperature against radius for the two representative
+  systems at $\ledd=0.1$. Dots mark the maximum at
+  $r=\tfrac{49}{36}\rin$. Dotted lines show the power law
+  $T\propto r^{-3/4}$ that would hold without the zero-torque inner
+  boundary.}
   \label{fig:Tprofile}
 \end{figure}
 
-\subsection{Stellar-mass versus supermassive black holes}
-Figure~\ref{fig:compare} compares the spectra. The $10\,\Msun$ disk peaks at
-$\nupk=\SI{2.27e17}{Hz}$ ($E\approx\SI{0.94}{keV}$), in the soft X-ray band,
-which matches the thermal disk component observed in black hole X-ray
-binaries in their high/soft state \citep{RemillardMcClintock2006}. The
-$10^8\,\Msun$ disk peaks at $\nupk=\SI{4.04e15}{Hz}$
-($\lambda\approx\SI{740}{\angstrom}$), in the far ultraviolet, consistent with
-the big blue bump in quasar spectra \citep{Shields1978,Malkan1983}.
+\subsection{Why X-rays for one and ultraviolet for the other}\label{sec:res-spectra}
 
-The spectral \emph{shape} is the same in both cases when frequency is
-expressed in units of $k\Tmax/h$: we find $h\nupk=2.466\,k\Tmax$ for the peak
-of $\nu L_\nu$ and $h\nu=0.80\,k\Tmax$ for the peak of $L_\nu$, independent
-of $M$ and $\Mdot$. The single model therefore produces characteristic
-frequencies that differ by a factor of 56 simply because $\Tmax\propto
-M^{-1/4}$ at fixed Eddington ratio. Both spectra show the three regimes of
-Section~\ref{sec:theory}: a Rayleigh--Jeans $\nu^2$ tail below the
-temperature of the outer edge ($T(\rout)\approx\SI{6200}{K}$ for the stellar
-disk and $\approx\SI{110}{K}$ for the supermassive disk), a $\nu^{1/3}$
-section ($\nu L_\nu\propto\nu^{4/3}$) at intermediate frequencies, and a Wien
-cutoff above $\nupk$.
+\Cref{fig:compare} shows the two spectra. The stellar-mass disk peaks at
+\SI{2.27e17}{Hz}, or \SI{0.94}{keV}, in the soft X-ray band. This is where the
+thermal component of black hole X-ray binaries is observed
+\citep{RemillardMcClintock2006}. The supermassive disk peaks at
+\SI{4.04e15}{Hz}, or \SI{742}{\angstrom}, in the far ultraviolet, where the
+big blue bump of quasars is inferred to lie \citep{Shields1978,Malkan1983}.
 
-\begin{figure}[H]
+The two spectra have the same shape. In both, $\nu L_\nu$ peaks at
+\begin{equation}
+  h\nupk=2.47\,k\Tmax ,
+  \label{eq:peak}
+\end{equation}
+and $L_\nu$ peaks at $0.80\,k\Tmax$, whatever the values of $M$ and $\Mdot$.
+The peak frequencies therefore differ by the same factor of 56 as the
+temperatures. No change of physics is needed to move the emission from
+X-rays to the ultraviolet: the fourth-root dependence of $\Tmax$ on mass is
+enough. Both spectra also show the three regimes of \cref{sec:regimes}. The
+low-frequency break lies near the temperature of the outer edge, which is
+about \SI{6200}{K} for the stellar-mass disk and \SI{110}{K} for the
+supermassive one.
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.8\textwidth]{fig2_spectra_stellar_vs_smbh.png}
-  \caption{Spectral energy distributions $\nu L_\nu$ of the $10\,\Msun$ and
-  $10^8\,\Msun$ disks at $\lambda=0.1$. Shaded bands mark the IR and UV
-  regions; the top axis gives the photon energy.}
+  \includegraphics[width=0.82\textwidth]{fig2_spectra_stellar_vs_smbh.pdf}
+  \caption{Spectral energy distributions of the two representative systems
+  at $\ledd=0.1$. Dots mark the peaks of $\nu L_\nu$. Alternating bands
+  mark the radio/mm, infrared, optical, ultraviolet and X-ray ranges.}
   \label{fig:compare}
 \end{figure}
 
-\subsection{Dependence on black hole mass}
-Figure~\ref{fig:mass} shows a sequence of masses from $10$ to $10^9\,\Msun$ at
-fixed $\lambda=0.1$. Increasing the mass raises the luminosity in proportion
-($L\propto\Mdot\propto M$) and moves the peak to lower frequency, so the
-peaks lie along the locus $\nu L_\nu\propto\nupk^{-4}$ (dashed line). A
-power-law fit to the peak frequencies gives a slope of $-0.2500$, in exact
-agreement with $\nupk\propto M^{-1/4}$. Over this mass range the peak moves
-from the X-ray band, through the extreme ultraviolet, into the far
-ultraviolet.
+\Cref{fig:mass} follows the spectrum across eight decades of mass at fixed
+$\ledd=0.1$. As the mass grows the luminosity rises in proportion and the
+peak slides to lower frequency, from soft X-rays through the extreme
+ultraviolet to the far ultraviolet. The peaks lie on the line
+$\nu L_\nu\propto\nupk^{-4}$, and a fit to them gives
+$\nupk\propto M^{-0.2500}$.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.8\textwidth]{fig3_vary_mass.png}
-  \caption{Disk spectra for black hole masses of $10$, $10^3$, $10^5$, $10^7$
-  and $10^9\,\Msun$ at $\lambda=0.1$. Dots mark the peak of each spectrum;
-  the dashed line traces the peak locus.}
+  \includegraphics[width=0.82\textwidth]{fig3_vary_mass.pdf}
+  \caption{Disk spectra for black hole masses from $10$ to $10^9\,\Msun$ at
+  $\ledd=0.1$. Dots mark the peak of each spectrum and the dashed line
+  joins them.}
   \label{fig:mass}
 \end{figure}
 
-\subsection{Dependence on accretion rate}
-Figure~\ref{fig:mdot} shows the effect of varying the accretion rate from
-$\lambda=0.01$ to $1$ at fixed mass. The luminosity increases in proportion
-to $\Mdot$, but the peak moves only as $\Mdot^{1/4}$: a hundredfold increase
-in accretion rate shifts $\nupk$ by a factor of only $100^{1/4}\approx3.2$
-(from 0.53 to \SI{1.67}{keV} for the stellar-mass disk). In the
-$\nu^{1/3}$ regime the spectra at different $\Mdot$ are parallel, with
-$L_\nu\propto\Mdot^{2/3}$ at fixed frequency.
+\subsection{Dependence on accretion rate}\label{sec:res-mdot}
 
-\begin{figure}[H]
+\Cref{fig:mdot} varies the accretion rate at fixed mass. The luminosity
+follows $\Mdot$ in direct proportion, but the peak moves only as
+$\Mdot^{1/4}$. A hundredfold increase in accretion rate, from $\ledd=0.01$ to
+$1$, shifts the peak of the stellar-mass disk only from 0.53 to
+\SI{1.67}{keV}, a factor of 3.2. Below the peak the spectra are parallel,
+with $L_\nu\propto\Mdot^{2/3}$ at a fixed frequency. A disk observed in a
+single band therefore brightens more slowly than its bolometric luminosity.
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\textwidth]{fig4_vary_accretion_rate.png}
-  \caption{Disk spectra for Eddington ratios $\lambda=0.01$--$1$ for the
-  $10\,\Msun$ (left) and $10^8\,\Msun$ (right) black holes. The legend gives
-  the corresponding accretion rate.}
+  \includegraphics[width=\textwidth]{fig4_vary_accretion_rate.pdf}
+  \caption{Disk spectra for Eddington ratios from 0.01 to 1, for the
+  stellar-mass (left) and supermassive (right) black holes. The legends
+  give the corresponding accretion rates.}
   \label{fig:mdot}
 \end{figure}
 
-\subsection{Scaling relations}
-Figure~\ref{fig:scalings} summarises the scaling laws. At fixed Eddington
-ratio $\nupk\propto M^{-1/4}$ (panel a); at fixed mass
-$\nupk\propto\Mdot^{1/4}$ (panel b); and the bolometric luminosity lies on
-the single relation $L=\Mdot c^2/12$ for every mass (panel c). Combining
-these, the model results can be written compactly as
-\begin{align}
-  \Tmax &\approx \SI{4.4e6}{K}\left(\frac{M}{10\,\Msun}\right)^{-1/4}\left(\frac{\lambda}{0.1}\right)^{1/4},\\
-  \nupk &\approx \SI{2.3e17}{Hz}\left(\frac{M}{10\,\Msun}\right)^{-1/4}\left(\frac{\lambda}{0.1}\right)^{1/4}.
-\end{align}
+\Cref{fig:scalings} collects the scaling relations. They can be summarized
+by \cref{eq:Tscaling} together with
+\begin{equation}
+  L=\frac{\Mdot c^2}{12},
+  \qquad
+  h\nupk\approx\SI{0.94}{keV}
+        \left(\frac{M}{10\,\Msun}\right)^{-1/4}
+        \left(\frac{\ledd}{0.1}\right)^{1/4}.
+  \label{eq:scalings}
+\end{equation}
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\textwidth]{fig5_scaling_relations.png}
-  \caption{(a) Peak frequency versus black hole mass at three Eddington
-  ratios. (b) Peak frequency versus Eddington ratio at three masses.
-  (c) Bolometric luminosity versus accretion rate; points for all masses
-  lie on $L=\Mdot c^2/12$.}
+  \includegraphics[width=\textwidth]{fig5_scaling_relations.pdf}
+  \caption{Scaling relations of the model. (a) Peak frequency against mass
+  at three Eddington ratios. (b) Peak frequency against Eddington ratio at
+  three masses. (c) Bolometric luminosity against accretion rate. The
+  points, for three masses and Eddington ratios from $10^{-3}$ to 1, all lie
+  on the line $L=\Mdot c^2/12$.}
   \label{fig:scalings}
 \end{figure}
 
-\subsection{Observed flux: distance and inclination}
-Figure~\ref{fig:flux} shows the flux received by observers of the two
-fiducial systems at several inclinations. At $\lambda=0.1$ the X-ray binary
-at \SI{8}{kpc} and $i=\ang{60}$ has a bolometric flux of
-$\SI{1.6e-8}{erg.s^{-1}.cm^{-2}}$, typical of a bright Galactic X-ray
-source. The AGN at \SI{100}{Mpc} and $i=\ang{30}$ has
-$\SI{1.8e-9}{erg.s^{-1}.cm^{-2}}$, its far greater luminosity being largely
-offset by its $1.25\times10^4$ times greater distance.
+\subsection{What an observer measures}\label{sec:res-observer}
 
-In this non-relativistic model inclination affects only the normalisation
-through $\cos i$; the spectral shape is unchanged. Going from face-on to
-$i=\ang{85}$ reduces the flux by a factor of 11. An observer who assumes
-isotropic emission and infers $L_{\mathrm{iso}}=4\pi D^2F$ obtains
-$L_{\mathrm{iso}}=2\cos i\,L$, which overestimates the true luminosity by up
-to a factor of two for face-on disks ($L_{\mathrm{iso}}/L=1.73$ for the AGN
-at $i=\ang{30}$) and underestimates it for $i>\ang{60}$.
+\Cref{fig:flux} shows the spectra that observers of the two systems would
+record. At $\ledd=0.1$ the X-ray binary delivers a bolometric flux of
+\SI{1.6e-8}{erg.s^{-1}.cm^{-2}}, which would make it a bright X-ray
+source. The AGN delivers \SI{1.8e-9}{erg.s^{-1}.cm^{-2}}.
+It is $10^7$ times more luminous but \num{12500} times farther away.
 
-\begin{figure}[H]
+In this model the inclination changes only the normalization, through the
+factor $\cos i$ in \cref{eq:Fnu}. The shape of the spectrum is the same at
+every viewing angle. Tilting the disk from face-on to $i=\ang{85}$ reduces
+the flux by a factor of 11. The isotropic-equivalent luminosity of
+\cref{eq:Liso} is 1.73 times the true luminosity for the AGN at
+$i=\ang{30}$ and equal to it for the binary at $i=\ang{60}$.
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\textwidth]{fig6_observed_flux.png}
-  \caption{Observed $\nu F_\nu$ for the $10\,\Msun$ black hole at
-  \SI{8}{kpc} (left) and the $10^8\,\Msun$ black hole at \SI{100}{Mpc}
-  (right), both at $\lambda=0.1$, for inclinations of
-  \ang{0}, \ang{30}, \ang{60} and \ang{85}. The fiducial inclination is
-  drawn with a thicker line.}
+  \includegraphics[width=\textwidth]{fig6_observed_flux.pdf}
+  \caption{Observed spectra of the two representative systems at
+  $\ledd=0.1$ for four inclinations. The thick line is the inclination
+  adopted in the text.}
   \label{fig:flux}
 \end{figure}
+
+\subsection{Inferring mass and accretion rate}\label{sec:res-inference}
+
+The scalings show what a thermal spectrum can and cannot reveal. The
+luminosity measures the accretion rate, since $L=\Mdot c^2/12$ whatever the
+mass. The peak of the spectrum measures $\Tmax$, which depends on the
+combination $\Mdot/M^2$. Neither determines the mass alone, but together
+they do. Eliminating $\Mdot$ between \cref{eq:Lanalytic,eq:Tr} gives
+\begin{equation}
+  M=\frac{c^2}{G}\left(\frac{L}{48\pi\sigma\,T_*^4}\right)^{1/2}
+   \;\propto\;L^{1/2}\,\Tmax^{-2}.
+  \label{eq:inversion}
+\end{equation}
+Applied to synthetic spectra, with $T_*$ obtained from the peak frequency
+through \cref{eq:Tmax,eq:peak}, this inversion recovers the input mass to better than
+\SI{0.1}{\percent} for both representative systems. It is the principle of
+the continuum-fitting method, which uses the thermal spectrum to constrain
+the inner radius of the disk and hence, with a relativistic model and an
+independent mass, the spin of the black hole \citep{Steiner2014}.
+
+Applying \cref{eq:inversion} to real data requires the true luminosity,
+which depends on the distance and inclination through \cref{eq:Liso}, and
+the true effective temperature, which is not the temperature read off the
+spectrum if the emission is not a perfect blackbody. Both issues arise in
+\cref{sec:lmcx3}.
 
 % ===========================================================================
 \section{Comparison with observations}\label{sec:observations}
 % ===========================================================================
 
-We now test the model against three real datasets
-(Table~\ref{tab:obsdata}). Two concern supermassive black holes, through the
-optical--ultraviolet continua of quasars; the third is a stellar-mass black
-hole, through X-ray spectra. All data were downloaded from public archives
-with \texttt{fetch\_observations.py} and analysed with
-\texttt{compare\_observations.py}, both in the \texttt{scripts/} directory.
+We test the model against three public data sets (\cref{tab:obsdata}). Two
+probe supermassive black holes through the optical and ultraviolet continua
+of quasars. The third probes a stellar-mass black hole through its X-ray
+spectrum.
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Observational data used in this section.}
   \label{tab:obsdata}
   \small
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{6.4cm}@{}}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}
+                     >{\raggedright\arraybackslash}p{5.3cm}
+                     >{\raggedright\arraybackslash}p{6.2cm}@{}}
     \toprule
-    Dataset & Content & Compared with \\
+    Data set & Content & Test of the model \\
     \midrule
-    SDSS composite quasar \citep{VandenBerk2001} & median spectrum of 2204 quasars, 800--8555\,\AA &
-      disk spectrum of a typical SDSS quasar \\
-    SDSS DR7 quasar catalogue \citep{Shen2011} & virial $M$, $L/\LEdd$ and continuum slopes of $\sim10^5$ quasars &
-      model slope for each quasar's own $M$ and $L/\LEdd$ \\
-    RXTE/PCA spectra of LMC X-3 (HEASARC) & 65 pointings, 1996--1999, 3--20\,keV &
-      model folded through the detector response, with $M$, $i$, $D$ from \citet{Orosz2014} \\
+    SDSS composite quasar spectrum \citep{VandenBerk2001} &
+      median of 2204 quasar spectra, 800--8555\,\AA\ rest frame &
+      shape of the disk spectrum of a typical quasar (\cref{sec:composite}) \\
+    SDSS DR7 quasar catalog \citep{Shen2011} &
+      black hole mass, Eddington ratio and continuum slopes for
+      $\sim10^5$ quasars &
+      continuum slope predicted for each quasar's own mass and Eddington
+      ratio (\cref{sec:slopes}) \\
+    RXTE spectra of LMC~X-3 (HEASARC archive) &
+      65 pointed observations, 1996--1999, 3--20\,keV &
+      fits to X-ray spectra with mass, inclination and distance fixed
+      (\cref{sec:lmcx3}) \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{The SDSS composite quasar spectrum}
+\subsection{The composite quasar spectrum}\label{sec:composite}
+
 \citet{VandenBerk2001} combined 2204 SDSS quasar spectra into a median
-composite. Measured through their continuum windows at 1350--1365 and
-4200--4230\,\AA, the composite has $f_\nu\propto\nu^{\alpha_\nu}$ with
-$\alpha_\nu=-0.47$. The paper quotes $-0.44$ for 1300--5000\,\AA.
-Figure~\ref{fig:obscomposite} compares the composite with the disk spectrum
-of a typical SDSS DR7 quasar, taken as the sample medians
-$M=10^{9.0}\,\Msun$ and $L/\LEdd=0.17$ (so $\Tmax=\SI{5.1e4}{K}$), normalised
-at 1350\,\AA.
+composite. We describe continuum slopes by $f_\nu\propto\nu^{\alpha_\nu}$.
+Between the two continuum windows used by those authors, 1350--1365 and
+4200--4230\,\AA, we measure $\alpha_\nu=-0.47$ from the composite, close to
+the $-0.44$ they quote for 1300--5000\,\AA.
 
-For such a disk the spectral peak lies near 1100\,\AA, so the 1350--4200\,\AA\
-range is on the rising side of the peak rather than in the $\nu^{1/3}$
-regime, and the model gives $\alpha_\nu=-0.24$. The disk shape is
-qualitatively right: it has the turnover in the far UV that defines the
-``big blue bump''. However, it is bluer than the composite, and it falls well
-below the composite longward of $\sim4000$\,\AA. There the composite
-steepens to $\alpha_\nu=-2.45$, which \citet{VandenBerk2001} attribute partly
-to host-galaxy starlight, a component the disk model does not include.
+\Cref{fig:obscomposite} compares the composite with the disk of a typical
+SDSS quasar. For the latter we adopt the median mass and Eddington ratio of
+the \citet{Shen2011} catalog, $M=10^{9.0}\,\Msun$ and $\ledd=0.17$, which
+give $\Tmax=\SI{5.1e4}{K}$. The model is normalized to the composite at
+1350\,\AA.
 
-\begin{figure}[H]
+The model has the right general shape: a blue continuum that turns over in
+the far ultraviolet. It is not, however, a pure $\nu^{1/3}$ spectrum over
+this range. Its peak lies near 1100\,\AA, so the optical and near-ultraviolet
+are on the approach to the peak, and the model slope between the two windows
+is $\alpha_\nu=-0.24$. That is still bluer than the composite. The
+discrepancy grows toward the red. Longward of about 5000\,\AA\ the composite
+steepens to $\alpha_\nu=-2.45$, which \citet{VandenBerk2001} attribute in
+part to starlight from the host galaxies, a component that the disk model
+does not contain.
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.8\textwidth]{obs1_composite_quasar.png}
-  \caption{SDSS median composite quasar spectrum \citep{VandenBerk2001}
-  (blue) compared with the thin-disk model for the median mass and
-  Eddington ratio of SDSS DR7 quasars (orange line). The shaded band spans
-  the 16--84\% range of $\Tmax$ in that sample. All curves are normalised in
-  the 1350--1365\,\AA\ window. Grey bars mark the two continuum windows; the
-  dashed line is the composite's power-law continuum.}
+  \includegraphics[width=0.82\textwidth]{obs1_composite_quasar.pdf}
+  \caption{The SDSS median composite quasar spectrum
+  \citep[blue;][]{VandenBerk2001} and the thin-disk model for the median
+  mass and Eddington ratio of SDSS DR7 quasars (orange line). The shaded
+  band covers the central 68\% of the values of $\Tmax$ in that sample.
+  All curves are normalized in the 1350--1365\,\AA\ window. Gray bars mark
+  the two continuum windows, and the dashed line is the power law through
+  them.}
   \label{fig:obscomposite}
 \end{figure}
 
-\subsection{Continuum slopes of individual SDSS quasars}
-A more direct test uses individual quasars. For every SDSS DR7 quasar,
-\citet{Shen2011} list a virial black hole mass and an Eddington ratio. They
-also list the slope $\alpha_\lambda$ of a local power-law continuum
-$f_\lambda\propto\lambda^{\alpha_\lambda}$, fitted together with an iron
-template in fixed rest-frame windows around C\,\textsc{iv}
-([1445,1465]+[1700,1705]\,\AA), Mg\,\textsc{ii}
-([2200,2700]+[2900,3090]\,\AA) and H$\beta$ ([4435,4700]+[5100,5535]\,\AA).
-Their Eddington ratios use bolometric corrections from the mean quasar SED
-of \citet{Richards2006}.
+\subsection{Continuum slopes of individual quasars}\label{sec:slopes}
 
-For each quasar we compute the slope that the disk model predicts in the
-same windows, given that quasar's $M$ and $L/\LEdd$. For fixed $\rout/\rg$
-the disk spectrum has a universal shape set by $\Tmax$ alone, with
-$\Tmax\propto(\lambda_{\mathrm{Edd}}/M)^{1/4}$. The model slope can
-therefore be tabulated once as a function of $\Tmax$ and interpolated for
-each object. We use non-BAL quasars with slope uncertainty $<0.3$ and median
-S/N$\ge5$ in the line region.
+A composite averages over quasars with different masses and accretion
+rates, and the model predicts that their spectra should differ. A sharper
+test is to compare each quasar with the disk predicted for its own
+parameters.
 
-\begin{table}[H]
+\paragraph{Data.} The catalog of \citet{Shen2011} lists, for each SDSS DR7
+quasar, a black hole mass from the widths of its broad emission lines (a
+``virial'' mass) and an Eddington ratio. The Eddington ratio is based on a
+bolometric luminosity obtained from a monochromatic luminosity and a mean
+bolometric correction \citep{Richards2006}. The catalog also gives the slope
+$\al$ of a power law $f_\lambda\propto\lambda^{\al}$ fitted to the continuum
+around three emission lines, in fixed rest-frame windows:
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+  C\,\textsc{iv} & 1445--1465 and 1700--1705\,\AA & far ultraviolet \\
+  Mg\,\textsc{ii} & 2200--2700 and 2900--3090\,\AA & near ultraviolet \\
+  H$\beta$ & 4435--4700 and 5100--5535\,\AA & optical \\
+\end{tabular}
+\end{center}
+The two slope conventions are related by $\al=-(\alpha_\nu+2)$, so the
+$\nu^{1/3}$ law corresponds to $\al=-7/3$ and larger values of $\al$ mean
+redder spectra. We select quasars that have no broad absorption lines, a
+slope uncertainty below 0.3 and a median signal-to-noise ratio of at least
+5 per pixel near the line.
+
+\paragraph{Prediction.} For each quasar we compute $\Tmax$ from its mass
+and Eddington ratio using \cref{eq:Tscaling}, which assumes that the
+cataloged bolometric luminosity is the disk luminosity. Because the shape of
+the model spectrum depends only on $\Tmax$ (\cref{sec:regimes}), we tabulate
+the model slope in each pair of windows as a function of $\Tmax$ and
+interpolate. The model slope is measured in the same way as the observed
+one, by a power-law fit in the same windows.
+
+\paragraph{Results.} \Cref{tab:slopes,fig:obsslopes} show the outcome. In
+the far ultraviolet the model does well: the observed and predicted
+distributions have the same median and a similar width. In the near
+ultraviolet and the optical it does not. Real quasars are redder than their
+predicted disks by a median of 0.46 in $\al$ around Mg\,\textsc{ii} and 0.61
+around H$\beta$, and 86\% and 88\% of them, respectively, are redder than
+predicted. Around H$\beta$ the model slopes cluster near the $\nu^{1/3}$
+limit, as expected when the peak lies far to the blue, while the observed
+slopes are much shallower and far more widely spread.
+
+\begin{table}[tbp]
   \centering
-  \caption{Observed continuum slopes of SDSS DR7 quasars \citep{Shen2011}
-  compared with the thin-disk prediction for each quasar's own mass and
-  Eddington ratio. Ranges are 16th--84th percentiles; ``obs$-$model'' is
-  the median difference and ``redder'' the fraction of quasars with a larger
-  (redder) $\alpha_\lambda$ than predicted.}
+  \caption{Observed continuum slopes $\al$ of SDSS DR7 quasars
+  \citep{Shen2011} and the slopes predicted by the thin-disk model for the
+  same quasars. Slopes are medians, with the 16th and 84th percentiles in
+  parentheses. $\Delta\al$ is the median of observed minus predicted, and
+  the last column is the fraction of quasars redder than predicted.}
   \label{tab:slopes}
   \small
   \begin{tabular}{@{}lrcccc@{}}
     \toprule
-    Window & $N$ & observed $\alpha_\lambda$ & model $\alpha_\lambda$ &
-      obs$-$model & redder \\
+    Window & Quasars & Observed $\al$ & Model $\al$ & $\Delta\al$ & Redder \\
     \midrule
-    C\,\textsc{iv} & 19\,020 & $-1.30$ ($-1.74$, $-0.78$) & $-1.32$ ($-1.70$, $-0.78$) & $-0.03$ & 48\% \\
-    Mg\,\textsc{ii} & 65\,594 & $-1.36$ ($-1.71$, $-0.98$) & $-1.86$ ($-2.03$, $-1.60$) & $+0.46$ & 86\% \\
-    H$\beta$ & 16\,472 & $-1.51$ ($-2.03$, $-0.82$) & $-2.14$ ($-2.22$, $-2.00$) & $+0.61$ & 88\% \\
+    C\,\textsc{iv}  & \num{19020} & $-1.30$ ($-1.74$, $-0.78$) & $-1.32$ ($-1.70$, $-0.78$) & $-0.03$ & 48\% \\
+    Mg\,\textsc{ii} & \num{65594} & $-1.36$ ($-1.71$, $-0.98$) & $-1.86$ ($-2.03$, $-1.60$) & $+0.46$ & 86\% \\
+    H$\beta$        & \num{16472} & $-1.51$ ($-2.03$, $-0.82$) & $-2.14$ ($-2.22$, $-2.00$) & $+0.61$ & 88\% \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The results (Table~\ref{tab:slopes}, Figure~\ref{fig:obsslopes}) are mixed.
-In the far UV (C\,\textsc{iv}), the observed and predicted distributions
-agree in both median and width. In the near UV and optical, real quasars
-are systematically redder than the disk, by $\Delta\alpha_\lambda\approx0.5$
-(Mg\,\textsc{ii}) and $0.6$ (H$\beta$). The predicted H$\beta$ slopes lie
-close to the $\nu^{1/3}$ limit, $\alpha_\lambda=-7/3$, but the observed ones
-are much shallower and more widely spread.
-
-The lower panels of Figure~\ref{fig:obsslopes} show a second difference. The
-model predicts that the slope should flatten steeply for cooler disks, but
-the observed median slope barely changes with the $\Tmax$ inferred from
-$M$ and $L/\LEdd$. The far-UV agreement in the median is therefore partly a
-coincidence of where the model curve crosses the data.
-
-Several effects not in the model plausibly contribute:
-\begin{itemize}
-  \item dust reddening in the host galaxy;
-  \item host-galaxy starlight in the H$\beta$ windows;
-  \item Balmer-continuum and Fe\,\textsc{ii} emission near Mg\,\textsc{ii};
-  \item the $\sim0.4$\,dex uncertainty of single-epoch virial masses, which
-        blurs any trend with $\Tmax$.
-\end{itemize}
-The model may also be incomplete for AGN disks: its outer regions are
-self-gravitating, and their atmospheres are not blackbodies.
-
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\textwidth]{obs2_quasar_slopes.png}
-  \caption{Top: distributions of the observed continuum slope $\alpha_\lambda$
-  \citep{Shen2011} (filled) and of the thin-disk prediction for the same
-  quasars (outline) in the C\,\textsc{iv}, Mg\,\textsc{ii} and H$\beta$
-  windows. The dotted line marks the $\nu^{1/3}$ limit,
-  $\alpha_\lambda=-7/3$. Bottom: observed median slope (points; shading
-  16--84\%) in bins of the model $\Tmax$ inferred from each quasar's mass and
-  Eddington ratio, compared with the model prediction (line).}
+  \includegraphics[width=\textwidth]{obs2_quasar_slopes.pdf}
+  \caption{Continuum slopes of SDSS DR7 quasars against the thin-disk
+  prediction, in three wavelength windows. \emph{Top:} distributions of the
+  observed slope (filled) and of the slope predicted for the same quasars
+  (outline). The dotted line marks the $\nu^{1/3}$ limit, $\al=-7/3$.
+  \emph{Bottom:} median observed slope (points, with the central 68\%
+  shaded) in bins of the $\Tmax$ predicted from each quasar's mass and
+  Eddington ratio, and the model relation (line).}
   \label{fig:obsslopes}
 \end{figure}
 
-\subsection{X-ray spectra of the black hole binary LMC X-3}
-LMC X-3 is a persistent black hole X-ray binary in the Large Magellanic
-Cloud. It is usually in a disk-dominated (thermal) state and has little
-interstellar absorption, which makes it a clean test of thin-disk models.
-Its black hole mass $M=6.98\pm0.56\,\Msun$ and inclination
-$i=69.24\pm0.72^\circ$ were measured dynamically by \citet{Orosz2014}. We
-adopt the LMC distance $D=48.1\pm2.2$\,kpc used for LMC~X-1 by
-\citet{Orosz2009}, as \citet{Steiner2014} did.
+The lower panels of \cref{fig:obsslopes} reveal a second, more basic
+disagreement. The model predicts that the slope should depend strongly on
+$\Tmax$, becoming much redder for cool disks, whose peaks move into the
+observed band. The observed median slope hardly changes with the predicted
+$\Tmax$ in any of the three windows. The agreement of the medians in the far
+ultraviolet is therefore partly a coincidence: it reflects where the model
+relation happens to cross the data, not a shared trend.
 
-\paragraph{Data.} We use the RXTE Proportional Counter Array (PCA)
-standard-product spectra from the HEASARC archive: all 65 pointings of
-1996--1999 with at least 3\,ks of exposure. Each pointing comes with a
-source spectrum, a background spectrum and a response matrix, summed over
-the PCA detectors (effective area $\approx\SI{6400}{cm^2}$ at 8\,keV).
+Measurement errors in the masses do not explain this. Virial masses are
+uncertain by at least 0.4\,dex \citep{Shen2011}, but because
+$\Tmax\propto M^{-1/4}$ this is only 0.1\,dex in $\Tmax$, whereas the
+central 96\% of each sample spans 0.6--0.9\,dex. Likewise, a factor of two error in the bolometric
+luminosity changes $\Tmax$ by only 19\%. Such errors blur the predicted
+trend but cannot erase it. Other effects must flatten and redden the
+observed continua. We return to them in \cref{sec:disc-quasars}.
 
-We fit the background-subtracted count rates over 3--20\,keV, adding a 1\%
-systematic error per channel as \citet{Steiner2014} did. The absorbing column
-$N_{\mathrm H}=4\times10^{20}$\,cm$^{-2}$ attenuates the flux by less than
-1\% above 3\,keV, so we neglect it.
+\subsection{X-ray spectra of the black hole binary LMC~X-3}\label{sec:lmcx3}
 
-\paragraph{Model.} The ring-sum disk of Section~\ref{sec:method} is used with
-$M$, $i$ and $D$ fixed to the values above. Each ring radiates a
-colour-corrected (diluted) blackbody, $f_{\mathrm{col}}^{-4}B_\nu(f_{\mathrm{col}}T)$.
-The hardening factor $f_{\mathrm{col}}$ raises the colour temperature without
-changing the emitted flux \citep{ShimuraTakahara1995}. A power law
-represents the weak Comptonised tail.
+LMC~X-3 is a persistently bright black hole X-ray binary in the Large
+Magellanic Cloud. It is a good test case for three reasons. It spends most
+of its time in a disk-dominated state. The interstellar absorption toward it
+is small. And its system parameters are known independently:
+\citet{Orosz2014} measured a black hole mass $M=6.98\pm0.56\,\Msun$ and an
+orbital inclination $i=69.24\pm0.72^\circ$ from the motion and light curve
+of the companion star. For the distance we adopt $D=48.1\pm2.2$\,kpc
+\citep{Orosz2009}, following \citet{Steiner2014}. With these fixed, the
+model has no freedom in its inner radius: $\rin=6\rg$ is \SI{62}{km}.
 
-The model photon spectrum is folded through each response matrix and
-fitted by least squares. There are four free parameters: $\Mdot$,
-$f_{\mathrm{col}}$, and the power-law normalisation and index. With $\rin$
-fixed at $6\rg$, these determine both the colour temperature and the
-normalisation, $\propto\cos i\,\rin^2/(D^2f_{\mathrm{col}}^4)$, so
-$f_{\mathrm{col}}$ is constrained by the data. Following \citet{Steiner2014},
-we call a spectrum thermal-state if the disk provides more than 75\% of the
-3--20\,keV counts and $\chi^2_\nu<2$. 48 of the 65 spectra qualify.
+\paragraph{Data.} We use spectra from the Proportional Counter Array (PCA)
+of the Rossi X-ray Timing Explorer (RXTE), taken from the standard products
+in the HEASARC archive. We take all 65 pointed observations made between
+1996 and 1999 with at least 3\,ks of exposure. Each comes with a source
+spectrum, a background spectrum and a response matrix for the summed PCA
+detectors, which have an effective area of about \SI{6400}{cm^2} at 8\,keV.
+We fit the background-subtracted count rates between 3 and 20\,keV and add
+a 1\% systematic uncertainty to each channel, as \citet{Steiner2014} did.
+The hydrogen column toward LMC~X-3, $4\times10^{20}$\,cm$^{-2}$, absorbs
+less than 1\% of the flux above 3\,keV and is neglected.
 
-\begin{figure}[H]
+\paragraph{Model.} We fit the ring-sum disk of \cref{sec:ringsum} with two
+additions that the data require. First, each ring radiates a
+\emph{color-corrected} blackbody,
+\begin{equation}
+  I_\nu=\fcol^{-4}\,B_\nu(\fcol T).
+  \label{eq:fcol}
+\end{equation}
+In the hot inner disk, electron scattering dominates the opacity, and the
+emergent spectrum resembles a blackbody at a temperature higher than the
+effective temperature by a ``spectral hardening factor'' $\fcol$, diluted
+so that the emitted flux is unchanged. Atmosphere calculations give
+$\fcol\approx1.7$ \citep{ShimuraTakahara1995}. Second, a power law
+represents the weak high-energy tail produced by Compton scattering in a
+hot corona.
+
+The model photon spectrum is folded through the response matrix of each
+observation and fitted to the count rates by least squares. There are four
+free parameters: the accretion rate, $\fcol$, and the normalization and
+photon index of the power law. Because $M$, $i$ and $D$ are fixed, the
+accretion rate sets the luminosity and the effective temperature together,
+and $\fcol$ is the only freedom left to match the observed color. It is
+therefore measured by the data.
+
+We call a spectrum ``thermal-state'' if the disk supplies more than 75\% of
+the 3--20\,keV counts and the reduced chi-squared $\chi^2_\nu$ is below 2,
+criteria similar to those of \citet{Steiner2014}. Of the 65 spectra, 48
+qualify.
+
+\paragraph{Results.} \Cref{fig:obsspec} shows a representative fit. The
+model describes the thermal-state spectra well, with a median
+$\chi^2_\nu=0.79$. The fitted hardening factor is nearly the same in every
+spectrum (\cref{fig:obspop}a):
+\begin{equation}
+  \fcol=1.81\pm0.03\;(\text{scatter})\;\pm0.09\;(\text{systematic}).
+  \label{eq:fcolresult}
+\end{equation}
+The first uncertainty is the 16th--84th percentile range over the 48
+spectra. The second comes from refitting all of them with $M$, $D$ and $i$
+each shifted by its $1\sigma$ uncertainty (\cref{tab:fcolsyst}); the mass
+dominates. The result agrees with the theoretical value of about 1.7.
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.72\textwidth]{obs3_lmcx3_spectrum.png}
-  \caption{RXTE/PCA spectrum of LMC X-3 (obsid 20188-02-21-00, 1997
-  December 12) with the best-fitting thin disk plus power law
-  ($f_{\mathrm{col}}$ free, blue) and with $f_{\mathrm{col}}=1.7$ fixed
-  (orange). The lower panel shows the residuals.}
+  \includegraphics[width=0.74\textwidth]{obs3_lmcx3_spectrum.pdf}
+  \caption{RXTE/PCA spectrum of LMC~X-3 from 1997 December 12 (observation
+  20188-02-21-00), at a fitted $\ledd=0.36$. \emph{Top:} data and the
+  best-fitting model with $\fcol$ free (blue; the dashed line is the disk
+  component alone) and with $\fcol$ fixed at 1.7 (orange). \emph{Bottom:}
+  residuals in units of the uncertainty.}
   \label{fig:obsspec}
 \end{figure}
 
-\paragraph{Results.} Figure~\ref{fig:obsspec} shows a representative fit.
-With $f_{\mathrm{col}}$ free, the model describes the thermal-state spectra
-well, with median $\chi^2_\nu=0.79$. The fitted Eddington ratios span
-$L/\LEdd\approx0.16$--$0.87$; these are model-dependent, as discussed below.
-The required hardening factor is remarkably stable from spectrum to spectrum
-(Figure~\ref{fig:obspop}a):
-\begin{equation}
-  f_{\mathrm{col}}=1.81\ \ (\text{16--84\%: }1.78\text{--}1.83)\ \pm0.09\ (\text{syst.}).
-\end{equation}
-The systematic error is obtained by refitting all thermal-state spectra
-with $M$, $D$ and $i$ each shifted by $\pm1\sigma$
-(Table~\ref{tab:fcolsyst}); the mass dominates. This value agrees with the
-theoretical $f_{\mathrm{col}}\approx1.7$ of \citet{ShimuraTakahara1995}.
-
-Fixing $f_{\mathrm{col}}=1.7$ raises the median $\chi^2_\nu$ to 3.3, mainly
-because the model's temperature and normalisation cannot then be adjusted
-independently. Pure blackbody rings ($f_{\mathrm{col}}=1$) are strongly
-excluded (median $\chi^2_\nu=117$), which directly demonstrates the
-spectral hardening discussed in Section~\ref{sec:discussion}.
-
-The bolometric disk flux scales as $F\propto T_{\mathrm{col}}^{4.4}$
-(Figure~\ref{fig:obspop}b), close to the $F\propto T^4$ expected if the inner
-disk edge stays at a fixed radius. This reproduces the result, found with
-relativistic models, that the inner disk of LMC X-3 sits at a stable
-radius, identified with the ISCO \citep{Steiner2014}.
-
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
-  \caption{Median fitted $f_{\mathrm{col}}$ of the 48 thermal-state spectra
-  when the adopted system parameters are varied by $\pm1\sigma$.}
+  \caption{Sensitivity of the hardening factor to the adopted system
+  parameters: median $\fcol$ of the 48 thermal-state spectra when each
+  parameter is shifted by $\pm1\sigma$.}
   \label{tab:fcolsyst}
   \small
   \begin{tabular}{@{}lccc@{}}
     \toprule
-    Parameter & $-1\sigma$ & fiducial & $+1\sigma$ \\
+    Parameter & $-1\sigma$ & Adopted & $+1\sigma$ \\
     \midrule
-    $M$ ($6.98\pm0.56\,\Msun$) & 1.732 & 1.806 & 1.877 \\
-    $D$ ($48.1\pm2.2$\,kpc) & 1.848 & 1.806 & 1.766 \\
-    $i$ ($69.24\pm0.72^\circ$) & 1.820 & 1.806 & 1.790 \\
+    Mass, $6.98\pm0.56\,\Msun$ & 1.73 & 1.81 & 1.88 \\
+    Distance, $48.1\pm2.2$\,kpc & 1.85 & 1.81 & 1.77 \\
+    Inclination, $69.24\pm0.72^\circ$ & 1.82 & 1.81 & 1.79 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+Two further results support the model.
+\begin{itemize}
+  \item \emph{Blackbody rings fail.} With $\fcol=1$ the median $\chi^2_\nu$
+        is 117. With $M$, $i$ and $D$ fixed, a disk of pure blackbodies
+        that matches the observed flux is far too cool to match the observed
+        spectrum. The spectral hardening is detected directly. Fixing
+        $\fcol=1.7$ gives a median $\chi^2_\nu$ of 3.3: close, but the
+        data prefer the slightly larger value.
+  \item \emph{The inner radius is stable.} Over the range of the
+        thermal-state fits, $\ledd\approx0.16$--$0.87$, the disk flux varies
+        as $F\propto T_{\mathrm{col}}^{4.4}$, where
+        $T_{\mathrm{col}}=\fcol\Tmax$ (\cref{fig:obspop}b). A disk whose
+        inner edge stays at a fixed radius while the accretion rate changes
+        obeys $F\propto T^4$. The data are close to that law, as
+        \citet{Steiner2014} found with a relativistic model, and consistent
+        with an inner edge at the ISCO.
+\end{itemize}
+
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\textwidth]{obs4_lmcx3_population.png}
-  \caption{Fits to 65 RXTE/PCA spectra of LMC X-3. (a) Fitted hardening
-  factor versus fitted Eddington ratio. Blue: thermal-state spectra (with
-  $1\sigma$ errors); orange: other spectra. The dashed line is the
-  thermal-state median, and the grey band the theoretical range. (b)
-  Bolometric disk flux versus colour temperature $f_{\mathrm{col}}k\Tmax$,
-  with the $F\propto T^4$ relation for a constant inner radius.}
+  \includegraphics[width=\textwidth]{obs4_lmcx3_population.pdf}
+  \caption{Fits to the 65 RXTE/PCA spectra of LMC~X-3. Blue points are the
+  48 thermal-state spectra and orange points the remainder. (a) Fitted
+  hardening factor against fitted Eddington ratio, with $1\sigma$ errors
+  for the thermal-state spectra. The dashed line is their median and the
+  gray band the theoretical range. (b) Bolometric disk flux against color
+  temperature, with the relation $F\propto T^4$ expected for a constant
+  inner radius.}
   \label{fig:obspop}
 \end{figure}
 
-\paragraph{Caveats.} The fitted luminosities depend on the Newtonian
-efficiency ($\eta=1/12$) and on the neglect of relativistic effects, which
-are important at $i\approx\ang{69}$. They should be taken as indicative.
-For comparison, \citet{Steiner2014}, using the fully relativistic
-\textsc{kerrbb2} model, found that only 391 of their 1454 thermal-state
-spectra lay in the range $L/\LEdd=0.05$--0.3, so LMC X-3 is frequently more
-luminous than that. Our $f_{\mathrm{col}}$ likewise absorbs any shortcomings
-of the Newtonian model, as well as the PCA flux calibration (the Crab-based
-correction of \citet{Steiner2014} would change it by $\sim$2--3\%). It is
-therefore an effective hardening factor rather than a pure measurement of
-disk-atmosphere physics.
+\paragraph{Caveats.} Our $\fcol$ is an effective value. Beyond atmospheric
+hardening, it absorbs everything that the Newtonian model leaves out, in
+particular the relativistic effects of \cref{sec:limitations}, which are
+significant at an inclination of \ang{69}. It also depends on the absolute
+flux calibration of the PCA; the calibration correction applied by
+\citet{Steiner2014} would change it by 2--3\%. The fitted Eddington ratios
+are model-dependent for the same reasons. They are high: for comparison,
+only 391 of the 1454 thermal-state spectra of \citet{Steiner2014} had
+$L/\LEdd$ between 0.05 and 0.3. The thin-disk assumption is doubtful at the
+upper end of our range.
 
-\subsection{What the comparisons show}
-The stellar-mass case is a success. With an independently measured mass,
-the model reproduces the X-ray spectra of LMC X-3 over a range of
-luminosities with a single, physically sensible hardening factor. The
-quasar case is only a partial success. The disk explains the existence and
-far-UV location of the big blue bump, but real quasar continua are redder
-in the near-UV and optical than a bare thin disk. Explaining that difference
-requires components and effects outside the model
-(Section~\ref{sec:discussion}).
+\subsection{Summary of the comparison}\label{sec:obs-summary}
+
+For the stellar-mass black hole the model succeeds. Given an independent
+mass, inclination and distance, it reproduces the X-ray spectra of LMC~X-3
+over a factor of five in luminosity with one additional number, a hardening
+factor that is constant and has the value expected from theory. For quasars
+the success is partial. The model accounts for a blue continuum that peaks
+in the far ultraviolet, and for the typical far-ultraviolet slope. But
+quasars are redder than bare disks in the near-ultraviolet and optical, and
+their slopes do not follow the predicted trend with $\Tmax$.
 
 % ===========================================================================
 \section{Discussion}\label{sec:discussion}
 % ===========================================================================
 
-\subsection{Connecting observables to accretion physics}
-The results show how the two basic parameters of the accretion flow map onto
-observable spectral properties.
+\subsection{What the model explains}\label{sec:disc-success}
+
+The central result is that one temperature scale organizes the thermal
+emission of accreting black holes across eight decades in mass. Energy
+conservation fixes the flux at each radius. The blackbody assumption turns
+flux into temperature. The size of the disk scales with the mass. Together
+these give $\Tmax\propto(\Mdot/M^2)^{1/4}$, and the rest follows:
 \begin{itemize}
-  \item \textbf{The bolometric luminosity measures the accretion rate.}
-        Because $L=\eta\Mdot c^2$ with a mass-independent efficiency, a
-        luminosity measurement (from the flux, distance and inclination)
-        gives $\Mdot$ directly, but carries no information about $M$.
-  \item \textbf{The spectral peak measures the temperature scale.} The peak
-        frequency gives $\Tmax\propto(\Mdot/M^2)^{1/4}$, a combination of
-        mass and accretion rate.
-  \item \textbf{Together they determine the mass.} Eliminating $\Mdot$
-        between $L=\Mdot c^2/12$ and Eq.~\eqref{eq:Tr} gives
-        \begin{equation}
-          M=\left[\frac{3G\Mdot}{8\pi\sigma T_*^4\,(6G/c^2)^3}\right]^{1/2}
-          \propto L^{1/2}\,\Tmax^{-2}.
-        \end{equation}
-        Applying this inversion to synthetic spectra recovers the input mass
-        to \SI{0.03}{\percent} for both the stellar-mass and supermassive
-        cases (see the accompanying notebook). This is the principle behind
-        continuum-fitting estimates of black hole mass and, with relativistic
-        models, spin.
+  \item Stellar-mass black holes are X-ray sources and supermassive ones
+        are ultraviolet sources because of a factor $M^{-1/4}$, not because
+        of any difference in physics.
+  \item Within each class the characteristic photon energy varies little.
+        The fourth root compresses a factor of 100 in accretion rate, or in
+        mass, into a factor of 3 in temperature. This is why black hole
+        binaries in the thermal state all have temperatures near 1\,keV.
+  \item Luminosity and temperature carry different information. The first
+        gives $\Mdot$, the second $\Mdot/M^2$, and the two together give
+        the mass or, if the mass is known, the inner radius of the disk.
 \end{itemize}
-The weak, fourth-root dependence of temperature on both parameters explains
-why disks around black holes of similar type have similar characteristic
-energies: stellar-mass disks cluster around \SIrange{0.5}{2}{keV}, and AGN
-disks peak in the ultraviolet. It also means that a large change in
-accretion rate produces only a modest shift in the spectral peak but a large
-change in luminosity.
+The fits to LMC~X-3 show that this is more than a scaling argument. With no
+adjustable geometry, the model matches the shape and the normalization of
+real spectra at the level of the data, once the known departure from
+blackbody emission is included.
 
-\subsection{Limitations}
-The model captures the essential physics of thermal disk emission, but
-several effects that matter in comparisons with real data are neglected.
+\subsection{Why quasars are redder than the model}\label{sec:disc-quasars}
 
-\paragraph{General-relativistic disk structure.} The Newtonian temperature
-profile should be replaced by the relativistic solution of
-\citet{NovikovThorne1973}. More importantly, black hole spin moves the ISCO
-from $6\rg$ (non-rotating) to as close as $1\rg$ for a maximally rotating
-black hole with a prograde disk \citep{Bardeen1972}. This increases the
-radiative efficiency from $\approx\SI{5.7}{\percent}$ (Schwarzschild, compared
-with our Newtonian $1/12\approx\SI{8.3}{\percent}$) to as much as
-$\approx\SI{42}{\percent}$, makes the inner disk hotter, and shifts $\nupk$
-upward. Our results therefore correspond most closely to slowly rotating
-black holes.
+The quasar comparison fails in a specific way: the observed continua are
+too red, increasingly so toward longer wavelengths, and their slopes are
+nearly independent of $\Tmax$. Our analysis does not identify the cause,
+but several effects that the model omits act in this direction.
+\begin{itemize}
+  \item \emph{Host-galaxy starlight} adds red light in the optical. It
+        matters most for the low-redshift, lower-luminosity quasars that
+        make up the H$\beta$ sample, and \citet{VandenBerk2001} invoke it for the composite.
+  \item \emph{Dust} along the line of sight reddens the ultraviolet. A
+        small amount of extinction can change $\al$ by several tenths.
+  \item \emph{Blended line and continuum emission} from gas around the disk
+        contaminates the continuum windows, in particular the Fe\,\textsc{ii}
+        and Balmer-continuum emission around Mg\,\textsc{ii}.
+  \item \emph{The outer disk may not follow \cref{eq:Tr}.} The optical
+        light of a quasar disk comes from hundreds to thousands of $\rg$,
+        where the disk may be heated by radiation from the inner regions or
+        truncated by its own gravity. A temperature profile flatter than
+        $r^{-3/4}$ gives a redder spectrum.
+\end{itemize}
+The first three change what is observed without changing the disk. The
+last would be a failure of the model itself. Separating them requires data
+beyond the slopes used here, such as spectra corrected for the host galaxy,
+or measurements of how the size of the emitting region varies with
+wavelength.
 
-\paragraph{Relativistic photon propagation.} Near the ISCO the orbital speed
-is $\sim0.4c$, so Doppler boosting, gravitational redshift and light bending
-are significant. They make the observed spectral shape, not only its
-normalisation, depend on inclination: edge-on disks appear harder and
-brighter in their high-energy tail than our $\cos i$ scaling predicts.
+A further caution applies to the inputs. The predicted $\Tmax$ of each
+quasar relies on a virial mass and on a bolometric luminosity estimated
+from a single band. The fourth-root dependence makes the prediction robust
+to errors in either (\cref{sec:slopes}), but systematic errors that
+correlate with luminosity or redshift could still distort the trends in
+\cref{fig:obsslopes}.
 
-\paragraph{Departures from blackbody emission.} In the hot inner regions of
-stellar-mass disks electron scattering dominates over absorption, so the
-emergent spectrum is a diluted, hardened blackbody, usually described by a
-colour-correction factor $f_{\mathrm{col}}\approx1.7$
-\citep{ShimuraTakahara1995}. Our fits to LMC X-3 confirm this directly:
-pure blackbody rings are excluded, and $f_{\mathrm{col}}\approx1.8$ is
-required (Section~\ref{sec:observations}). Atomic absorption edges and limb
-darkening also modify the local spectra, particularly in AGN disks.
+\subsection{Limitations of the model}\label{sec:limitations}
 
-\paragraph{Additional emission components.} Real spectra contain components
-beyond the thermal disk: a hot, Comptonising corona that produces power-law
-X-ray emission; reflection features such as the Fe\,K$\alpha$ line;
-synchrotron emission from jets; reprocessing of X-rays in the outer disk
-(irradiation); and emission from the companion star, the broad-line region,
-the dusty torus and the host galaxy. Some of these, together with dust
-reddening, are the likely reason that observed quasar continua are redder
-than the model in the near-UV and optical (Section~\ref{sec:observations}).
+The model omits several effects that matter for quantitative work.
 
-\paragraph{Range of validity of the thin-disk solution.} The assumption
-$H/r\ll1$ breaks down as $L$ approaches $\LEdd$, where radiation pressure
-puffs up the inner disk and advection becomes important (slim disks), and at
-very low accretion rates, where the flow may become radiatively inefficient.
-AGN disks also become self-gravitating beyond $\sim10^3$--$10^4\rg$, so the
-adopted $\rout=10^5\rg$ affects their predicted infrared emission.
+\paragraph{General relativity.} The Newtonian profile of \cref{eq:Tr}
+should be replaced by its relativistic counterpart
+\citep{NovikovThorne1973}. For a non-rotating black hole the true radiative
+efficiency is 5.7\%, not our $1/12=8.3\%$. Spin matters more: it moves the
+ISCO from $6\rg$ to as little as $1\rg$ for a maximally rotating black hole
+with a prograde disk \citep{Bardeen1972}, raising the efficiency to as much
+as 42\% and the inner-disk temperature with it. Our results describe slowly
+rotating black holes.
 
-\paragraph{Propagation effects.} We neglect interstellar and intrinsic
-absorption, which removes most extreme-ultraviolet photons and
-hides the peak of AGN disks from direct observation, as well as
-cosmological redshift and time variability.
+\paragraph{Light propagation.} Gas near the ISCO orbits at roughly half the
+speed of light. Doppler boosting, gravitational redshift and light bending
+therefore change the observed spectrum, in a way that depends on
+inclination. In the model, inclination changes only the normalization. In
+reality it also changes the shape, and an inclined disk appears hotter than
+\cref{eq:Fnu} predicts.
+
+\paragraph{Disk atmospheres.} A single hardening factor is an
+approximation to the true emergent spectrum. It works well for the hot
+disks of X-ray binaries, as \cref{sec:lmcx3} shows. In the cooler disks of
+AGN, absorption edges and lines are important and the departures from a
+blackbody are more complicated.
+
+\paragraph{Other emission components.} The thermal disk is one of several
+components. A hot corona adds a power law of Comptonized X-rays, and
+reflection of those X-rays from the disk adds features such as the iron
+K$\alpha$ line. Jets emit synchrotron radiation. In AGN, the broad-line
+region, a dusty torus and the host galaxy contribute from the infrared to
+the ultraviolet. In X-ray binaries, X-ray heating of the outer disk and the
+companion star dominate the optical light.
+
+\paragraph{Range of validity.} The thin-disk solution requires $H\ll r$.
+Near the Eddington luminosity, radiation pressure thickens the inner disk
+and some of the heat is carried inward with the gas. At very low accretion
+rates the flow may become hot, thick and radiatively inefficient. The disks
+of AGN become unstable to their own gravity beyond $10^3$--$10^4\,\rg$, so
+the outer radius adopted here overstates their infrared emission.
+
+\paragraph{Absorption and variability.} Interstellar gas absorbs most
+extreme-ultraviolet photons, which hides the predicted peak of quasar disks
+from direct observation. We have also ignored cosmological redshift, which
+is small for our AGN at 100\,Mpc, and all time dependence.
+
+\subsection{Outlook}\label{sec:outlook}
+
+Three extensions would address the main limitations: a relativistic
+temperature profile with black hole spin as a parameter, ray tracing from
+the disk to the observer, and a corona. For X-ray binaries these are the
+ingredients of the relativistic disk models used in continuum fitting
+\citep{Steiner2014}. Fitting LMC~X-3 with such a model would show how much
+of the difference between our $\fcol=1.81$ and the theoretical 1.7 is due
+to relativity. For quasars, the next step is observational: repeating the
+slope comparison on spectra from which the host galaxy and line emission
+have been removed would show whether the disagreement lies in the disk
+model or in what surrounds the disk.
 
 % ===========================================================================
-\section{Conclusions}
+\section{Conclusions}\label{sec:conclusions}
 % ===========================================================================
 
-We have modelled the thermal emission of a geometrically thin, optically
-thick accretion disk using the standard Shakura--Sunyaev model as implemented
-in the published \texttt{agnpy} package, with \texttt{astropy} for the
-Planck function and physical constants, and by summing the blackbody
-emission of concentric rings. The ring sum agrees with agnpy's own spectrum
-to \SI{0.1}{\percent} where the latter is valid, converges as $N^{-2}$ and
-reproduces the analytic luminosity to better than $10^{-5}$. Our main
-findings are:
+We computed the thermal spectrum of a thin accretion disk by summing the
+blackbody emission of 2000 rings, using the Shakura--Sunyaev temperature
+profile from \code{agnpy}, and compared it with observations of quasars and
+of a black hole X-ray binary. The ring sum converges as $N^{-2}$, reproduces
+the exact luminosity to $5\times10^{-6}$ and agrees with \code{agnpy}'s own
+spectrum to \SI{0.1}{\percent} where that calculation is valid. Our
+conclusions are as follows.
 \begin{enumerate}
-  \item The disk temperature obeys $\Tmax\propto(\Mdot/M^2)^{1/4}$, so at a
-        fixed Eddington ratio more massive black holes have cooler disks,
-        $\Tmax\propto M^{-1/4}$.
-  \item The same model puts the thermal peak of a $10\,\Msun$ black hole at
-        $\sim\SI{1}{keV}$ (soft X-rays) and that of a $10^8\,\Msun$ black hole at
-        $\sim\SI{740}{\angstrom}$ (far UV), a factor of 56 apart in frequency.
-  \item The bolometric luminosity, $L=\Mdot c^2/12$, depends only on the
-        accretion rate; the spectral peak, $h\nupk\approx2.47\,k\Tmax$, moves
-        only as $\Mdot^{1/4}$.
-  \item The luminosity and the peak frequency together determine both
-        $\Mdot$ and $M$.
-  \item For an observer, the flux scales as $\cos i/D^2$, and assuming
-        isotropic emission biases the inferred luminosity by a factor of
-        $2\cos i$.
-  \item Compared with real quasars, the disk matches the average far-UV
-        continuum slope of SDSS quasars. In the near-UV and optical,
-        86--88\% of quasars are redder than the disk predicted for their own
-        mass and Eddington ratio, by $\Delta\alpha_\lambda\approx0.5$--0.6.
-  \item Fitted to 48 thermal-state RXTE spectra of LMC X-3 with its
-        dynamically measured mass, the model gives good fits with a nearly
-        constant hardening factor $f_{\mathrm{col}}=1.81\pm0.09$. This is
-        consistent with theory, and pure blackbody emission is excluded.
+  \item The disk has one temperature scale,
+        $\Tmax\propto(\Mdot/M^2)^{1/4}$. At a fixed Eddington ratio,
+        $\Tmax\propto M^{-1/4}$, so more massive black holes have cooler
+        disks. The spectrum peaks at $h\nupk=2.47\,k\Tmax$.
+  \item At $\ledd=0.1$ a $10\,\Msun$ black hole peaks at \SI{0.94}{keV}
+        and a $10^8\,\Msun$ black hole at \SI{742}{\angstrom}. The factor of
+        56 between them is $(10^7)^{1/4}$. The same model accounts for
+        X-ray emission in one case and ultraviolet emission in the other.
+  \item The luminosity, $L=\Mdot c^2/12$, depends on the accretion rate
+        alone, while the peak moves only as $\Mdot^{1/4}$. Luminosity and
+        peak together determine both $\Mdot$ and $M$.
+  \item The observed flux scales as $\cos i/D^2$. Assuming isotropic
+        emission misestimates the luminosity by a factor $2\cos i$.
+  \item For SDSS quasars the model reproduces the median far-ultraviolet
+        slope. In the near-ultraviolet and optical, 86--88\% of quasars
+        are redder than the disk predicted for their own mass and Eddington
+        ratio, and the observed slopes do not show the predicted dependence
+        on $\Tmax$.
+  \item For LMC~X-3, with mass, inclination and distance fixed, the model
+        fits 48 thermal-state spectra with a constant hardening factor
+        $\fcol=1.81\pm0.09$, consistent with theory. Pure blackbody
+        emission is ruled out, and the flux--temperature relation indicates
+        a stable inner radius.
 \end{enumerate}
-The most important extensions of this work would be to include the
-relativistic Novikov--Thorne temperature profile with black hole spin,
-relativistic ray tracing, a colour-correction factor, and a Comptonised
-coronal component.
+The thin-disk model is thus quantitatively successful for a stellar-mass
+black hole and only qualitatively successful for quasars. The pattern of its
+failure for quasars, too red and too uniform, points to light that does not
+come from a bare disk.
 
 % ===========================================================================
 \appendix
-\section{Code and reproducibility}
+\section{Code and data availability}\label{app:code}
 % ===========================================================================
 
-All results in this report can be reproduced from the project repository:
-\begin{center}
-\small
-\begin{tabular}{@{}ll@{}}
-  \texttt{accretion\_disk/disk.py} & \texttt{ThinDisk} (agnpy \texttt{SSDisk} + ring sum) \\
-  \texttt{scripts/run\_analysis.py} & generates all figures and \texttt{results/summary.csv} \\
-  \texttt{tests/} & validation tests (\texttt{python -m pytest}) \\
-  \texttt{notebooks/accretion\_disk\_walkthrough.ipynb} & step-by-step walkthrough \\
-  \texttt{scripts/fetch\_observations.py} & downloads the observational data \\
-  \texttt{scripts/compare\_observations.py} & comparisons of Section~\ref{sec:observations} \\
-  \texttt{data/observations/} & the observational data and their provenance \\
-\end{tabular}
-\end{center}
-The code requires Python~3 with \texttt{numpy}, \texttt{scipy},
-\texttt{matplotlib}, \texttt{astropy} and \texttt{agnpy} (see
-\texttt{requirements.txt}). A minimal example:
+Every number, table and figure in this report is generated by the code in
+the project repository. \Cref{tab:code} lists the main components.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Components of the project repository.}
+  \label{tab:code}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Path & Purpose \\
+    \midrule
+    \code{accretion\_disk/disk.py} & the model: \code{ThinDisk} class (\code{agnpy} profile and ring sum) \\
+    \code{scripts/run\_analysis.py} & model results of \cref{sec:numerics,sec:results} \\
+    \code{scripts/fetch\_observations.py} & downloads the observational data \\
+    \code{scripts/compare\_observations.py} & comparisons of \cref{sec:observations} \\
+    \code{data/observations/} & the data, with a record of their provenance \\
+    \code{tests/} & automated tests (\code{python -m pytest}) \\
+    \code{report/make\_figures.py} & the figures of this report \\
+    \code{notebooks/} & a step-by-step walkthrough of the model \\
+    \code{video/} & a narrated video summary \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The results were produced with Python~3.13, \code{numpy}~2.2,
+\code{scipy}~1.18, \code{astropy}~8.0 and \code{agnpy}~0.5. A minimal
+example of the model:
 \begin{verbatim}
 from accretion_disk import ThinDisk, constants as C
+
 disk = ThinDisk.from_eddington(mass_msun=10, eddington_ratio=0.1)
-nu   = disk.frequency_grid()
-L_nu = disk.luminosity_nu(nu)                               # erg/s/Hz
-F_nu = disk.flux_nu(nu, distance=8*C.kpc, inclination_deg=60)  # erg/s/cm^2/Hz
+nu   = disk.frequency_grid()                                    # Hz
+L_nu = disk.luminosity_nu(nu)                                   # erg/s/Hz
+F_nu = disk.flux_nu(nu, distance=8*C.kpc, inclination_deg=60)   # erg/s/cm^2/Hz
 print(disk.T_max, disk.peak_frequency(), disk.bolometric_luminosity())
-print(disk.ssdisk)      # the underlying agnpy.targets.SSDisk object
 \end{verbatim}
 
-\bibliographystyle{unsrtnat}
+The observational data are public. The composite quasar spectrum is Table~1
+of \citet{VandenBerk2001}. The quasar catalog is the 2013 November release of
+the \citet{Shen2011} catalog. The RXTE spectra are standard products from
+the High Energy Astrophysics Science Archive Research Center (HEASARC) of
+NASA.
+
+\bibliographystyle{abbrvnat}
 \bibliography{references}
 
 \end{document}

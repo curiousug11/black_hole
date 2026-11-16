@@ -176,9 +176,12 @@ def composite_comparison(shen):
     for lo, hi in VDB_WINDOWS:
         ax.axvspan(lo, hi, color=style.INK_2, alpha=0.25, lw=0)
     ax.set_xlim(900, 8600)
+    ax.set_xticks([1000, 2000, 3000, 4000, 6000, 8000])
+    ax.set_xticklabels(["1000", "2000", "3000", "4000", "6000", "8000"])
+    ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_ylim(np.nanmin(flam[lam > 1000] * lam[lam > 1000]) * 0.5, np.nanmax(flam * lam) * 6)
     ax.set_xlabel("Rest wavelength [Å]")
-    ax.set_ylabel(r"$\lambda f_\lambda$ (normalised at 1350 Å)")
+    ax.set_ylabel(r"$\lambda f_\lambda$ (normalized at 1350 Å)")
     ax.set_title("Composite quasar spectrum vs thin-disk model", loc="left")
     ax.legend(loc="upper center", fontsize=8)
     fig.savefig(FIG_DIR / "obs1_composite_quasar.png")
@@ -226,6 +229,7 @@ def quasar_slope_comparison(shen):
         ax.set_xlabel(r"continuum slope $\alpha_\lambda$  ($f_\lambda\propto\lambda^{\alpha_\lambda}$)")
         if j == 0:
             ax.set_ylabel("number of quasars")
+        if j == 2:                       # the H-beta panel has free space on the right
             ax.legend(fontsize=8, loc="upper right")
 
         ax = axes[1, j]
@@ -481,7 +485,7 @@ def lmcx3_comparison():
     axr.xaxis.set_minor_formatter(NullFormatter())
     axr.set_xticks([3, 5, 10, 20])
     axr.set_xticklabels(["3", "5", "10", "20"])
-    axr.set_ylim(-6.5, 6.5)
+    axr.set_ylim(-6.5, 9.5)
     axr.set_xlabel("Energy [keV]")
     axr.set_ylabel(r"(data$-$model)/$\sigma$")
     axr.legend(fontsize=7.5, loc="upper left", ncol=2)
@@ -506,7 +510,7 @@ def lmcx3_comparison():
     med = np.median(fcol[thermal])
     ax.axhline(med, color=style.CAT[0], lw=1, ls="--")
     ax.axhspan(1.6, 1.8, color=style.INK_2, alpha=0.12, lw=0)
-    ax.text(lam.min() * 1.05, 1.62, "theory: $f_{col}$ ≈ 1.6–1.8", fontsize=8, color=style.INK_2)
+    ax.text(lam.min() * 1.05, 1.62, r"theory: $f_{col}\approx1.6$–$1.8$", fontsize=8, color=style.INK_2)
     ax.set_ylim(0.9, 2.5)
     ax.set_xscale("log")
     ax.set_xlabel(r"fitted L/L$_{Edd}$ (model, $\eta$ = 1/12)")
@@ -521,8 +525,11 @@ def lmcx3_comparison():
     k = np.median(Fd[thermal] / Tcol[thermal] ** 4)
     ax.loglog(tt, k * tt ** 4, color=style.INK_2, ls="--", lw=1, label=r"$F\propto T^4$ (constant inner radius)")
     slope = np.polyfit(np.log(Tcol[thermal]), np.log(Fd[thermal]), 1)[0]
-    ax.set_xlabel(r"colour temperature $f_{col}\,kT_{max}$ [keV]")
+    ax.set_xlabel(r"color temperature $f_{col}\,kT_{max}$ [keV]")
     ax.set_ylabel(r"bolometric disk flux [erg s$^{-1}$ cm$^{-2}$]")
+    ax.set_xticks([0.3, 0.5, 1.0])
+    ax.set_xticklabels(["0.3", "0.5", "1"])
+    ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_title(f"(b) Flux–temperature relation (fitted slope {slope:.2f})", loc="left")
     ax.legend(fontsize=8, loc="upper left")
     fig.tight_layout()

@@ -55,6 +55,7 @@ notebooks/
 report/
   report.tex         LaTeX report (with references.bib)
   report.pdf         Compiled report
+  make_figures.py    Regenerates the report's figures as vector PDFs (report/figures/)
 tests/               Physics, numerical and data-handling checks (pytest)
 figures/             Generated figures (PNG)
 results/             Generated summary tables (CSV and Markdown)
@@ -69,6 +70,7 @@ python scripts/run_analysis.py  # regenerates figures/ and results/, about 1 min
 python scripts/fetch_observations.py     # downloads the observational data (~10 MB; already committed)
 python scripts/compare_observations.py   # comparison with observations, about 1.5 min
 jupyter lab notebooks/accretion_disk_walkthrough.ipynb   # guided walkthrough
+python report/make_figures.py                            # report figures (vector PDF), about 2 min
 cd report && latexmk -pdf report.tex                     # rebuild the report PDF
 ```
 

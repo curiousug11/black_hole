@@ -90,6 +90,8 @@ def shade_bands(ax, ymax_frac=0.97):
             continue
         if j % 2:
             ax.axvspan(a, b, color="#f0efec", zorder=0, lw=0)
+        if np.log10(b / a) < 0.09 * len(label):      # too narrow for its label
+            continue
         ax.text(np.sqrt(a * b), ymax_frac, label, transform=ax.get_xaxis_transform(),
                 ha="center", va="top", fontsize=8, color=INK_2)
 
@@ -101,6 +103,12 @@ def add_energy_axis(ax):
     sec.set_xlabel("Photon energy [keV]", color=INK_2)
     sec.tick_params(colors=INK_2)
     return sec
+
+
+def fmt_sci(x, digits=1):
+    """Format x as mantissa x 10^exponent in mathtext, e.g. 2.3x10^17."""
+    e = int(np.floor(np.log10(x)))
+    return f"{x / 10 ** e:.{digits}f}$\\times$10$^{{{e}}}$"
 
 
 def fmt_mass(m):
@@ -154,17 +162,18 @@ def fig_spectra_comparison():
         nu_p = d.peak_frequency()
         nuL_p = nu_p * d.luminosity_nu(nu_p)[0]
         ax.plot(nu_p, nuL_p, "o", ms=6, color=color, mec=SURFACE, mew=1.5, zorder=5)
-        ax.annotate(f"$\\nu_{{peak}}$ = {nu_p:.2e} Hz\n({C.h * nu_p / C.keV:.3g} keV)",
-                    (nu_p, nuL_p), xytext=(12, 8), textcoords="offset points",
-                    ha="left", va="bottom", fontsize=8.5, color=INK)
+        side = 1 if sysd is STELLAR else -1          # keep labels clear of the other curve
+        ax.annotate(f"peak: {C.h * nu_p / C.keV:.2g} keV\n({fmt_sci(nu_p)} Hz)",
+                    (nu_p, nuL_p), xytext=(8 * side, 8), textcoords="offset points",
+                    ha="left" if side > 0 else "right", va="bottom", fontsize=8.5, color=INK)
     ax.set_xlim(nu[0], nu[-1])
-    ax.set_ylim(1e30, 1e48)
+    ax.set_ylim(1e30, 1e49)
     shade_bands(ax)
     add_energy_axis(ax)
     ax.set_xlabel(r"Frequency $\nu$ [Hz]")
     ax.set_ylabel(r"$\nu L_\nu$ [erg s$^{-1}$]")
     ax.set_title("Same physics, different characteristic frequency", loc="left", pad=28)
-    ax.legend(loc="center left")
+    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.93))
     fig.savefig(FIG_DIR / "fig2_spectra_stellar_vs_smbh.png")
     plt.close(fig)
 
@@ -185,8 +194,8 @@ def fig_vary_mass():
     pnu = np.array([p.peak_frequency() for p in peaks])
     pL = np.array([f * p.luminosity_nu(f)[0] for f, p in zip(pnu, peaks)])
     ax.loglog(pnu, pL, ls="--", lw=1.0, color=INK_2)
-    ax.text(pnu[-8] * 1.3, pL[-8], r"peak locus: $\nu_{peak}\propto M^{-1/4}$",
-            fontsize=8.5, color=INK_2)
+    ax.text(4e17, 2e39, "peak locus\n" + r"$\nu_{peak}\propto M^{-1/4}$",
+            fontsize=8.5, color=INK_2, ha="left", va="center")
     ax.set_xlim(nu[0], nu[-1])
     ax.set_ylim(1e33, 3e47)
     shade_bands(ax)
@@ -216,7 +225,7 @@ def fig_vary_accretion_rate():
         ax.set_ylim(top * 1e-6, top * 5)
         ax.set_xlabel(r"Frequency $\nu$ [Hz]")
         ax.set_title(f"{sysd['name']}, M = {fmt_mass(sysd['mass'])}", loc="left")
-        ax.legend(title=r"L/L$_{Edd}$  ($\dot M$)", loc="lower center", fontsize=8)
+        ax.legend(title=r"L/L$_{Edd}$  ($\dot M$)", loc="upper left", fontsize=8)
     axes[0].set_ylabel(r"$\nu L_\nu$ [erg s$^{-1}$]")
     fig.suptitle(r"Effect of accretion rate: $L\propto\dot M$, "
                  r"$\nu_{peak}\propto\dot M^{1/4}$", x=0.02, ha="left", color=INK)
@@ -247,7 +256,8 @@ def fig_scalings():
     ax.set_xlabel(r"Eddington ratio L/L$_{Edd}$")
     ax.set_ylabel(r"$\nu_{peak}$ [Hz]")
     ax.set_title(r"(b) $\nu_{peak}\propto\dot M^{1/4}$ at fixed M", loc="left")
-    ax.legend()
+    ax.set_ylim(top=4e18)
+    ax.legend(loc="upper left", ncol=3, columnspacing=1.0, handlelength=1.2, fontsize=8)
 
     ax = axes[2]
     mdot = np.geomspace(1e14, 1e27, 50)
@@ -257,11 +267,11 @@ def fig_scalings():
         md = np.geomspace(1e-3, 1, 6) * ThinDisk.from_eddington(m, 1.0).mdot
         L = [ThinDisk(mass=m * C.M_sun, mdot=x, n_rings=400).bolometric_luminosity() for x in md]
         ax.loglog(md, L, "o", ms=6, color=color, mec=SURFACE, mew=1.2,
-                  label=f"{fmt_mass(m)} (up to L$_{{Edd}}$)")
+                  label=fmt_mass(m))
     ax.set_xlabel(r"Accretion rate $\dot M$ [g s$^{-1}$]")
     ax.set_ylabel(r"Bolometric luminosity [erg s$^{-1}$]")
     ax.set_title("(c) L depends on $\\dot M$ only", loc="left")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=8, loc="upper left")
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig5_scaling_relations.png")
     plt.close(fig)
@@ -284,7 +294,7 @@ def fig_observed_flux():
         ax.set_xlabel(r"Frequency $\nu$ [Hz]")
         ax.set_title(f"{sysd['name']} ({fmt_mass(sysd['mass'])}) at {sysd['dist_label']}",
                      loc="left")
-        ax.legend(loc="lower center", fontsize=8)
+        ax.legend(loc="upper left", fontsize=8)
     axes[0].set_ylabel(r"$\nu F_\nu$ [erg s$^{-1}$ cm$^{-2}$]")
     fig.suptitle(r"Observed flux: $F_\nu = (\cos i / D^2)\,\sum_k B_\nu(T_k)A_k$"
                  f"   (L/L$_{{Edd}}$ = {EDD_RATIO})", x=0.02, ha="left", color=INK)
@@ -353,7 +363,7 @@ def fig_agnpy_crosscheck():
                   label=f"ring sum, r$_{{out}}$ = {rlab} GM/c$^2$")
         ax.loglog(nu, np.maximum(d.agnpy_nuFnu(nu, D, inc), 1e-300), color=color, ls="--",
                   lw=1.4, label=f"agnpy SSDisk, r$_{{out}}$ = {rlab} GM/c$^2$")
-    ax.set_ylim(1e-14, 3e-8)
+    ax.set_ylim(1e-14, 1e-5)
     ax.set_xlabel(r"Frequency $\nu$ [Hz]")
     ax.set_ylabel(r"$\nu F_\nu$ [erg s$^{-1}$ cm$^{-2}$]")
     ax.set_title("(a) Spectra: ring sum vs agnpy's built-in integral", loc="left")
