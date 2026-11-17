@@ -19,3 +19,14 @@ video/build/
 video/media/
 video/audio/*.wav
 video/build_*.log
+
+# Beamer build files (presentation/slides.pdf is committed)
+presentation/*.aux
+presentation/*.fdb_latexmk
+presentation/*.fls
+presentation/*.log
+presentation/*.nav
+presentation/*.out
+presentation/*.snm
+presentation/*.toc
+presentation/*.vrb

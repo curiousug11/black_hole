@@ -55,7 +55,11 @@ notebooks/
 report/
   report.tex         LaTeX report (with references.bib)
   report.pdf         Compiled report
-  make_figures.py    Regenerates the report's figures as vector PDFs (report/figures/)
+  make_figures.py    Regenerates the figures as vector PDFs, for the report or the slides
+presentation/
+  slides.tex         Beamer slides (30 slides, 16:9)
+  slides.pdf         Compiled slides
+  PLAN.md            Slide-by-slide plan
 tests/               Physics, numerical and data-handling checks (pytest)
 figures/             Generated figures (PNG)
 results/             Generated summary tables (CSV and Markdown)
@@ -72,6 +76,8 @@ python scripts/compare_observations.py   # comparison with observations, about 1
 jupyter lab notebooks/accretion_disk_walkthrough.ipynb   # guided walkthrough
 python report/make_figures.py                            # report figures (vector PDF), about 2 min
 cd report && latexmk -pdf report.tex                     # rebuild the report PDF
+python report/make_figures.py --style slides             # slide figures, about 2 min
+cd presentation && latexmk -pdf slides.tex               # rebuild the slides
 ```
 
 The notebook is committed with its outputs, so it can be read on GitHub

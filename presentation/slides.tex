@@ -1,0 +1,789 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------------------
+% Theme: metropolis layout and colors, with Latin Modern fonts (pdfLaTeX)
+% ---------------------------------------------------------------------------
+\useinnertheme[sectionpage=none]{metropolis}
+\useoutertheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usecolortheme{metropolis}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usefonttheme[onlymath]{serif}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\tikzset{box/.style={draw=#1, line width=1pt, rounded corners=3pt, align=center,
+                    minimum height=1.25cm, minimum width=3.5cm, font=\small}}
+\sisetup{per-mode=symbol, exponent-product=\times}
+\DeclareSIUnit{\angstrom}{\text{\AA}}
+\graphicspath{{figures/}}
+
+% fonts normally set by the metropolis font theme (which requires Fira Sans)
+\setbeamerfont{title}{size=\Large, series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize}
+\setbeamerfont{author}{size=\small}
+\setbeamerfont{date}{size=\small}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamerfont{footline}{size=\scriptsize}
+
+% colors: the same blue and orange as in every figure
+\definecolor{stellar}{HTML}{2A78D6}
+\definecolor{smbh}{HTML}{EB6834}
+\definecolor{diskout}{HTML}{7A1500}
+\definecolor{diskmid}{HTML}{FF7A1A}
+\definecolor{diskin}{HTML}{FFF1D6}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{alerted text}{fg=smbh}
+\setbeamercolor{progress bar}{fg=smbh, bg=smbh!25}
+\setbeamertemplate{itemize item}{\textcolor{smbh}{\small$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\textcolor{mDarkTeal}{--}}
+
+% ---------------------------------------------------------------------------
+% Notation and helpers
+% ---------------------------------------------------------------------------
+\newcommand{\Msun}{M_\odot}
+\newcommand{\Mdot}{\dot M}
+\newcommand{\LEdd}{L_{\mathrm{Edd}}}
+\newcommand{\ledd}{\ell}
+\newcommand{\rin}{r_{\mathrm{in}}}
+\newcommand{\rout}{r_{\mathrm{out}}}
+\newcommand{\rg}{r_{\mathrm{g}}}
+\newcommand{\Tmax}{T_{\max}}
+\newcommand{\nupk}{\nu_{\mathrm{peak}}}
+\newcommand{\fcol}{f_{\mathrm{col}}}
+\newcommand{\al}{\alpha_\lambda}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\st}[1]{\textcolor{stellar}{\textbf{#1}}}     % stellar-mass
+\newcommand{\sm}[1]{\textcolor{smbh}{\textbf{#1}}}        % supermassive
+\newcommand{\takeaway}[1]{\par\vspace{0.5em}{\centering\textcolor{mDarkTeal}{\textbf{#1}}\par}}
+\newenvironment{pts}{\begin{itemize}\setlength{\itemsep}{0.55em}}{\end{itemize}}
+
+% a tilted accretion disk, hot (pale) inside to cool (dark red) outside
+\newcommand{\accretiondisk}[1][1]{%
+  \begin{tikzpicture}[scale=#1]
+    \foreach \i in {0,...,11} {
+      \pgfmathsetmacro{\r}{2.6-0.09*\i}
+      \pgfmathsetmacro{\p}{100*\i/11}
+      \fill[diskmid!\p!diskout] (0,0) ellipse [x radius=\r, y radius=0.34*\r];
+    }
+    \foreach \i in {0,...,11} {
+      \pgfmathsetmacro{\r}{1.52-0.085*\i}
+      \pgfmathsetmacro{\p}{100*\i/11}
+      \fill[diskin!\p!diskmid] (0,0) ellipse [x radius=\r, y radius=0.34*\r];
+    }
+    \fill[black] (0,0) circle [radius=0.46];
+    \draw[diskin, line width=0.5pt] (0,0) circle [radius=0.47];
+  \end{tikzpicture}%
+}
+
+\title{Thermal Emission from Thin Accretion Disks around Black Holes}
+\subtitle{Scaling with mass and accretion rate, and a test against observations}
+\author{\textit{[Author name(s)]}}
+\date{\today}
+
+\hypersetup{pdftitle={Thermal Emission from Thin Accretion Disks around Black Holes}}
+
+\begin{document}
+
+% ===========================================================================
+\section{The question}
+% ===========================================================================
+
+% 1 -------------------------------------------------------------------------
+{
+\setbeamertemplate{footline}{}
+\begin{frame}
+  \begin{columns}[c]
+    \begin{column}{0.60\textwidth}
+      {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+      \vspace{0.6em}
+      {\usebeamerfont{subtitle}\insertsubtitle\par}
+      \vspace{0.3em}
+      {\color{smbh}\rule{\linewidth}{0.6pt}}
+      \vspace{0.8em}
+
+      {\usebeamerfont{author}\insertauthor\par}
+      \vspace{0.3em}
+      {\usebeamerfont{date}\insertdate\par}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \centering
+      \accretiondisk[0.9]
+    \end{column}
+  \end{columns}
+\end{frame}
+}
+
+% 2 -------------------------------------------------------------------------
+\begin{frame}{Black holes are dark; their surroundings are not}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \accretiondisk[0.85]
+
+      \vspace{0.6em}
+      {\small an accretion disk}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      \begin{pts}
+        \item Gas spiraling into a black hole heats up and radiates.
+        \item \st{Stellar-mass} black holes, about $10\,\Msun$, are
+              \st{X-ray} sources.
+        \item \sm{Supermassive} black holes, $10^6$--$10^{10}\,\Msun$, are
+              \sm{ultraviolet} sources.
+      \end{pts}
+      \vspace{1em}
+      \textbf{The same physics gives different colors. Why?}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 3 -------------------------------------------------------------------------
+\begin{frame}{Four questions}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.9em}
+    \item How do the mass $M$ and the accretion rate $\Mdot$ set the disk
+          temperature, the peak of the spectrum and the luminosity?
+    \item Why X-rays for stellar-mass black holes and ultraviolet for
+          supermassive ones?
+    \item What does an observer at a given distance and inclination measure?
+    \item Does the model describe real quasars and a real stellar-mass black
+          hole?
+  \end{enumerate}
+\end{frame}
+
+% ===========================================================================
+\section{The thin-disk model}
+% ===========================================================================
+
+% 4 -------------------------------------------------------------------------
+\begin{frame}{The Shakura--Sunyaev thin disk}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.92]
+        \foreach \i in {0,...,6} {
+          \pgfmathsetmacro{\r}{2.3-0.27*\i}
+          \pgfmathsetmacro{\p}{100*\i/6}
+          \fill[diskin!\p!diskout] (0,0) circle [radius=\r];
+          \draw[white, line width=0.6pt] (0,0) circle [radius=\r];
+        }
+        \fill[black] (0,0) circle [radius=0.42];
+        \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}] (0,-2.55) -- (2.3,-2.55)
+          node[midway, below, font=\footnotesize] {$\rout=10^5\,\rg$};
+        \node[font=\footnotesize, anchor=west] at (2.35,0.9) {hot};
+        \draw[-{Stealth[length=4pt]}, thin] (2.35,0.9) -- (0.75,0.35);
+        \node[font=\footnotesize, anchor=west] at (2.35,-0.9) {cool};
+        \draw[-{Stealth[length=4pt]}, thin] (2.35,-0.9) -- (2.05,-0.75);
+      \end{tikzpicture}
+
+      {\small concentric rings, seen face-on}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      The standard model (Shakura \& Sunyaev 1973) assumes a disk that is
+      \begin{pts}
+        \item \textbf{steady}: fed at a constant rate $\Mdot$;
+        \item \textbf{geometrically thin}: height $H\ll r$, in Keplerian
+              rotation;
+        \item \textbf{optically thick}: each ring radiates as a blackbody;
+        \item \textbf{cut off at the innermost stable orbit}:
+              $\rin=6\,\rg$, with $\rg=GM/c^2$.
+      \end{pts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 5 -------------------------------------------------------------------------
+\begin{frame}{Energy balance sets the temperature}
+  Conservation of mass and angular momentum fix the energy dissipated per
+  unit area of each face of the disk:
+  \[
+    D(r)=\frac{3GM\Mdot}{8\pi r^3}\left[1-\sqrt{\frac{\rin}{r}}\,\right]
+  \]
+  An optically thick disk radiates it as a blackbody, $\sigma T^4=D$:
+  \[
+    T(r)=T_*\left(\frac{\rin}{r}\right)^{3/4}
+         \left[1-\sqrt{\frac{\rin}{r}}\,\right]^{1/4},
+    \qquad
+    T_*=\left(\frac{3GM\Mdot}{8\pi\sigma\rin^3}\right)^{1/4}
+  \]
+  \takeaway{The result does not depend on the viscosity. That is why the
+  model is predictive.}
+\end{frame}
+
+% 6 -------------------------------------------------------------------------
+\begin{frame}{Temperature profile}
+  \begin{columns}[c]
+    \begin{column}{0.63\textwidth}
+      \includegraphics[width=\linewidth]{fig1_temperature_profiles.pdf}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{pts}
+        \item Far out: $T\propto r^{-3/4}$.
+        \item At the inner edge: $T\to0$.
+        \item Maximum at $r=\tfrac{49}{36}\,\rin$:
+              \[\Tmax=0.488\,T_*\]
+        \item Same shape for both black holes. Only the normalization
+              differs.
+      \end{pts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 7 -------------------------------------------------------------------------
+\begin{frame}{Luminosity and the Eddington ratio}
+  \begin{columns}[t]
+    \begin{column}{0.43\textwidth}
+      \textbf{Luminosity}
+      \[
+        L=\frac{GM\Mdot}{2\rin}=\frac{\Mdot c^2}{12}
+      \]
+      It depends on $\Mdot$, not on $M$.
+
+      \vspace{0.9em}
+      \textbf{Eddington ratio}
+      \[
+        \ledd\equiv\frac{L}{\LEdd},\quad
+        \LEdd=\frac{4\pi GMm_{\mathrm p}c}{\sigma_{\mathrm T}}
+      \]
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \textbf{Temperature scale}
+      \[
+        \Tmax\approx\SI{4.4e6}{K}
+        \left(\frac{M}{10\,\Msun}\right)^{-1/4}
+        \left(\frac{\ledd}{0.1}\right)^{1/4}
+      \]
+      In general $\Tmax\propto(\Mdot/M^2)^{1/4}$.
+
+      \vspace{0.9em}
+      \alert{\textbf{More massive black holes have cooler disks.}}\\[0.3em]
+      {\small Luminosity grows as $M$, but the disk area grows as $M^2$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 8 -------------------------------------------------------------------------
+\begin{frame}{From rings to a spectrum}
+  \begin{columns}[c]
+    \begin{column}{0.60\textwidth}
+      \includegraphics[width=\linewidth]{fig8_ring_decomposition.pdf}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      Sum the blackbodies of all rings:
+      \[
+        L_\nu=2\pi\sum_k B_\nu(T_k)\,A_k
+      \]
+      \begin{pts}
+        \item Hot inner rings: high frequencies.
+        \item Large, cool outer rings: low frequencies.
+        \item The sum is far broader than any single blackbody.
+      \end{pts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 9 -------------------------------------------------------------------------
+\begin{frame}{Three spectral regimes}
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Regime & Where & Spectrum \\
+    \midrule
+    Rayleigh--Jeans & $h\nu\ll kT(\rout)$ & $L_\nu\propto\nu^{2}$ \\
+    Multi-temperature & in between & $L_\nu\propto\nu^{1/3}$ \\
+    Wien cutoff & $h\nu\gg k\Tmax$ & $L_\nu\propto e^{-h\nu/k\Tmax}$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  \raggedright
+  Where $\nu^{1/3}$ comes from: with $T\propto r^{-3/4}$ and $x=h\nu/kT$,
+  \[
+    L_\nu\;\propto\;\nu^3\!\int\!\frac{r\,dr}{e^x-1}
+         \;\propto\;\nu^{3-8/3}\!\int\!\frac{x^{5/3}\,dx}{e^x-1}
+         \;\propto\;\nu^{1/3}
+  \]
+  \takeaway{The power $\nu L_\nu$ peaks at $h\nu=2.47\,k\Tmax$, for any $M$
+  and $\Mdot$.}
+\end{frame}
+
+% ===========================================================================
+\section{Computing it}
+% ===========================================================================
+
+% 10 ------------------------------------------------------------------------
+\begin{frame}{Implementation}
+  \centering
+  \begin{tikzpicture}[>={Stealth[length=6pt]}]
+    \node[box=stellar] (a) {\code{agnpy} \code{SSDisk}\\[1pt] $T(r)$};
+    \node[box=mDarkTeal, right=1.1cm of a] (b) {\code{astropy} \code{BlackBody}\\[1pt] $B_\nu(T)$};
+    \node[box=smbh, right=1.1cm of b] (c) {our ring sum\\[1pt] $L_\nu=2\pi\sum_k B_\nu(T_k)A_k$};
+    \draw[->, thick] (a) -- (b);
+    \draw[->, thick] (b) -- (c);
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \raggedright
+  \begin{pts}
+    \item The temperature profile comes from the published \code{agnpy}
+          package (Nigro et al.\ 2022); the Planck function and constants
+          from \code{astropy}.
+    \item We sum over \textbf{2000 logarithmically spaced rings} from
+          $6$ to $10^5\,\rg$.
+    \item Why our own sum: \code{agnpy} integrates over 100 linearly spaced
+          radii, which is too coarse for a disk this large.
+  \end{pts}
+\end{frame}
+
+% 11 ------------------------------------------------------------------------
+\begin{frame}{Validation}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        Check & Result \\
+        \midrule
+        $\pi\!\int\! B_\nu\,d\nu=\sigma T^4$ & agrees to $<10^{-4}$ \\
+        Luminosity vs.\ exact & error $5\times10^{-6}$ \\
+        Low-frequency slope & $\nu^{2.00}$ \\
+        Intermediate slope & $\nu^{0.33}$ \\
+        $\nupk$ vs.\ $M$ and $\Mdot$ & $M^{-0.2500}$, $\Mdot^{\,0.2500}$ \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.8em}
+      \normalsize
+      The error falls as $N^{-2}$ with the number of rings.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \includegraphics[width=\linewidth]{fig7_convergence.pdf}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 12 ------------------------------------------------------------------------
+\begin{frame}{Check against \texttt{agnpy}}
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig9_agnpy_crosscheck.pdf}
+  \takeaway{Agreement to 0.1\% for compact disks. For large disks,
+  \texttt{agnpy} misses the peak.}
+\end{frame}
+
+% ===========================================================================
+\section{What the model predicts}
+% ===========================================================================
+
+% 13 ------------------------------------------------------------------------
+\begin{frame}{Two representative systems}
+  \centering
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+     & \st{Stellar-mass} & \sm{Supermassive} \\
+    \midrule
+    Mass & $10\,\Msun$ & $10^8\,\Msun$ \\
+    Distance, inclination & \SI{8}{kpc}, \ang{60} & \SI{100}{Mpc}, \ang{30} \\
+    \midrule
+    Accretion rate $\Mdot$ & $2.7\times10^{-8}\,\Msun\,\mathrm{yr}^{-1}$ & $0.27\,\Msun\,\mathrm{yr}^{-1}$ \\
+    Luminosity $L$ & \SI{1.26e38}{erg.s^{-1}} & \SI{1.26e45}{erg.s^{-1}} \\
+    Peak temperature $\Tmax$ & \SI{4.4e6}{K} & \SI{7.9e4}{K} \\
+    Peak of $\nu L_\nu$ & \SI{0.94}{keV} & \SI{742}{\angstrom} \\
+    Bolometric flux & \SI{1.6e-8}{erg.s^{-1}.cm^{-2}} & \SI{1.8e-9}{erg.s^{-1}.cm^{-2}} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  Both accrete at 10\% of the Eddington luminosity, $\ledd=0.1$.
+\end{frame}
+
+% 14 ------------------------------------------------------------------------
+\begin{frame}{X-rays for one, ultraviolet for the other}
+  \begin{columns}[c]
+    \begin{column}{0.61\textwidth}
+      \includegraphics[width=\linewidth]{fig2_spectra_stellar_vs_smbh.pdf}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{pts}
+        \item \st{$10\,\Msun$}: peak at \st{0.94\,keV}
+        \item \sm{$10^8\,\Msun$}: peak at \sm{742\,\AA}
+        \item Same spectral shape
+      \end{pts}
+      \vspace{0.5em}
+      Ratio of peak frequencies:
+      \[
+        \left(10^7\right)^{1/4}=56
+      \]
+      \alert{\textbf{A factor $M^{-1/4}$,\\ not new physics.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 15 ------------------------------------------------------------------------
+\begin{frame}{Eight decades in mass}
+  \begin{columns}[c]
+    \begin{column}{0.61\textwidth}
+      \includegraphics[width=\linewidth]{fig3_vary_mass.pdf}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      At a fixed Eddington ratio, $\ledd=0.1$:
+      \begin{pts}
+        \item Luminosity rises as $M$.
+        \item Peak frequency falls as $M^{-1/4}$.
+        \item The peak slides from soft X-rays to the far ultraviolet.
+      \end{pts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 16 ------------------------------------------------------------------------
+\begin{frame}{Changing the accretion rate}
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig4_vary_accretion_rate.pdf}
+  \takeaway{$L\propto\Mdot$, but $\nupk\propto\Mdot^{1/4}$:
+  $100\times$ the accretion moves the peak only $3.2\times$.}
+\end{frame}
+
+% 17 ------------------------------------------------------------------------
+\begin{frame}{Scaling relations}
+  \centering
+  \includegraphics[width=\textwidth]{fig5_scaling_relations.pdf}
+  \vspace{0.3em}
+  \[
+    L=\frac{\Mdot c^2}{12}
+    \qquad\qquad
+    h\nupk\approx\SI{0.94}{keV}
+    \left(\frac{M}{10\,\Msun}\right)^{-1/4}
+    \left(\frac{\ledd}{0.1}\right)^{1/4}
+  \]
+\end{frame}
+
+% 18 ------------------------------------------------------------------------
+\begin{frame}{What an observer measures}
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig6_observed_flux.pdf}
+
+  \vspace{-0.2em}
+  \begin{columns}[c]
+    \begin{column}{0.22\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.5, >={Stealth[length=4pt]}]
+        \fill[diskmid!70] (0,0) ellipse [x radius=1.5, y radius=0.4];
+        \fill[black] (0,0) circle [radius=0.16];
+        \draw[->, thin] (0,0) -- (0,1.5) node[above, font=\scriptsize] {axis};
+        \draw[->, thick, stellar] (0,0) -- (1.35,1.35)
+          node[right, font=\scriptsize, text=stellar] {observer};
+        \draw (0,0.75) arc [start angle=90, end angle=45, radius=0.75];
+        \node[font=\scriptsize] at (0.38,1.0) {$i$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.76\textwidth}
+      \[
+        F_\nu=\frac{\cos i}{2\pi D^2}\,L_\nu
+        \qquad\qquad
+        L_{\mathrm{iso}}\equiv4\pi D^2F=2\cos i\;L
+      \]
+      \vspace{-0.6em}
+      {\small Inclination changes the brightness, not the shape of the
+      spectrum.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 19 ------------------------------------------------------------------------
+\begin{frame}{Reading a spectrum backwards}
+  \begin{columns}[t]
+    \begin{column}{0.30\textwidth}
+      \centering
+      \textbf{Luminosity}\\[0.5em]
+      $L=\dfrac{\Mdot c^2}{12}$\\[0.7em]
+      gives $\Mdot$
+    \end{column}
+    \begin{column}{0.30\textwidth}
+      \centering
+      \textbf{Spectral peak}\\[0.5em]
+      $\Tmax\propto\left(\dfrac{\Mdot}{M^2}\right)^{1/4}$\\[0.7em]
+      gives $\Mdot/M^2$
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \alert{\textbf{Both together}}\\[0.5em]
+      $M=\dfrac{c^2}{G}\left(\dfrac{L}{48\pi\sigma T_*^4}\right)^{1/2}$\\[0.7em]
+      give the mass
+    \end{column}
+  \end{columns}
+
+  \vspace{1.3em}
+  \begin{pts}
+    \item On synthetic spectra this recovers the input mass to better than
+          0.1\%.
+    \item Real data need the true luminosity (distance, inclination) and
+          the true temperature (the emission is not a perfect blackbody).
+  \end{pts}
+\end{frame}
+
+% ===========================================================================
+\section{Comparison with observations}
+% ===========================================================================
+
+% 20 ------------------------------------------------------------------------
+\begin{frame}{Three data sets}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}
+                     >{\raggedright\arraybackslash}p{4.4cm}
+                     >{\raggedright\arraybackslash}p{4.6cm}@{}}
+    \toprule
+    Data & Content & What it tests \\
+    \midrule
+    \sm{SDSS composite quasar spectrum}\newline Vanden Berk et al.\ (2001) &
+      median of 2204 quasar spectra, 800--8555\,\AA &
+      shape of the spectrum of a typical quasar disk \\
+    \sm{SDSS DR7 quasar catalog}\newline Shen et al.\ (2011) &
+      mass, Eddington ratio and continuum slopes of about $10^5$ quasars &
+      slope predicted for each quasar's own mass and Eddington ratio \\
+    \st{RXTE spectra of LMC~X-3}\newline NASA HEASARC archive &
+      65 X-ray observations, 1996--1999, 3--20\,keV &
+      fits with mass, inclination and distance fixed \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% 21 ------------------------------------------------------------------------
+\begin{frame}{An average quasar}
+  \begin{columns}[c]
+    \begin{column}{0.61\textwidth}
+      \includegraphics[width=\linewidth]{obs1_composite_quasar.pdf}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{pts}
+        \item Right general shape: a blue continuum that turns over in the
+              far ultraviolet.
+        \item But too blue. Slope $f_\nu\propto\nu^{\alpha_\nu}$:\\[0.3em]
+              \quad model \ $\alpha_\nu=-0.24$\\
+              \quad data \ \ \,$\alpha_\nu=-0.47$
+        \item The gap widens beyond 5000\,\AA, where host-galaxy starlight
+              adds red light.
+      \end{pts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 22 ------------------------------------------------------------------------
+\begin{frame}{100\,000 quasars, one prediction each}
+  \centering
+  \includegraphics[width=\textwidth]{obs2_quasar_slopes_top.pdf}
+
+  \vspace{0.5em}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+     & C\,IV (far UV) & Mg\,II (near UV) & H$\beta$ (optical) \\
+    \midrule
+    Quasars & 19\,020 & 65\,594 & 16\,472 \\
+    Redder than their predicted disk & 48\% & \alert{\textbf{86\%}} & \alert{\textbf{88\%}} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% 23 ------------------------------------------------------------------------
+\begin{frame}{The trend that isn't there}
+  \centering
+  \includegraphics[width=\textwidth]{obs2_quasar_slopes_bottom.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  \begin{pts}
+    \item \textbf{Model:} the slope should depend strongly on $\Tmax$.
+          \ \textbf{Data:} it is nearly flat.
+    \item Mass errors ($\ge0.4$\,dex) shift $\Tmax$ by only 0.1\,dex, so they
+          cannot explain this.
+  \end{pts}
+\end{frame}
+
+% 24 ------------------------------------------------------------------------
+\begin{frame}{A cleaner test: LMC~X-3}
+  \begin{columns}[t]
+    \begin{column}{0.46\textwidth}
+      \textbf{Known independently}
+      \begin{pts}
+        \item $M=6.98\pm0.56\,\Msun$
+        \item $i=69.2^\circ\pm0.7^\circ$
+        \item $D=48.1\pm2.2$\,kpc
+      \end{pts}
+      \vspace{0.5em}
+      So $\rin=6\,\rg=\SI{62}{km}$, with no freedom.
+
+      \vspace{0.8em}
+      \textbf{Data}\\[0.3em]
+      65 RXTE spectra, 3--20\,keV, folded through the detector response.
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \textbf{Model}
+      \begin{pts}
+        \item The ring-sum disk, plus a power law for the weak high-energy
+              tail.
+        \item Each ring is a \alert{color-corrected} blackbody:
+              \[ I_\nu=\fcol^{-4}\,B_\nu(\fcol T) \]
+        \item Free parameters: $\Mdot$, $\fcol$, and the power-law
+              normalization and index.
+      \end{pts}
+      \vspace{0.3em}
+      {\small Theory predicts a hardening factor $\fcol\approx1.7$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 25 ------------------------------------------------------------------------
+\begin{frame}{The model fits}
+  \begin{columns}[c]
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{obs3_lmcx3_spectrum.pdf}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      48 thermal-state spectra.\\[0.2em]
+      Median $\chi^2$ per degree of freedom:
+
+      \vspace{0.6em}
+      \renewcommand{\arraystretch}{1.3}
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        $\fcol$ free & \alert{\textbf{0.79}} \\
+        $\fcol=1.7$ fixed & 3.3 \\
+        $\fcol=1$ (blackbody) & 117 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.9em}
+      {\small Blackbody rings that match the flux are far too cool to match
+      the spectrum.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 26 ------------------------------------------------------------------------
+\begin{frame}{One number, constant, as predicted}
+  \centering
+  \includegraphics[width=0.90\textwidth]{obs4_lmcx3_population.pdf}
+  \vspace{-0.6em}
+  \[
+    \fcol=1.81\pm0.03\ (\text{scatter})\ \pm0.09\ (\text{systematic})
+    \qquad\text{theory: about 1.7}
+  \]
+  \takeaway{Flux $\propto T^{4.4}$, close to $T^4$: the inner edge of the
+  disk stays put.}
+\end{frame}
+
+% ===========================================================================
+\section{Discussion and conclusions}
+% ===========================================================================
+
+% 27 ------------------------------------------------------------------------
+\begin{frame}{What works and what doesn't}
+  \begin{columns}[t]
+    \begin{column}{0.46\textwidth}
+      \st{Stellar-mass black hole: success}
+      \begin{pts}
+        \item Matches the shape and the normalization of real X-ray spectra.
+        \item Needs one extra number, $\fcol$, which is constant and has its
+              expected value.
+      \end{pts}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \sm{Quasars: partial success}
+      \begin{pts}
+        \item Explains the blue bump and the far-ultraviolet slope.
+        \item But quasars are too red and too uniform.
+        \item Possible causes:
+          \begin{itemize}
+            \item host-galaxy starlight
+            \item dust
+            \item blended line emission
+            \item an outer disk that does not follow $T\propto r^{-3/4}$
+          \end{itemize}
+      \end{pts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 28 ------------------------------------------------------------------------
+\begin{frame}{What the model leaves out}
+  \begin{pts}
+    \item \textbf{General relativity and spin.} The true efficiency is
+          5.7\% to 42\%, against our 8.3\%. Spin moves the inner edge inward
+          and heats the disk.
+    \item \textbf{Light propagation.} Doppler boosting and light bending
+          make the spectral shape depend on inclination.
+    \item \textbf{Disk atmospheres.} A single hardening factor is an
+          approximation, least reliable for quasar disks.
+    \item \textbf{Other components.} Corona, jets, dust and the host galaxy
+          all add light.
+    \item \textbf{Validity.} The thin-disk solution fails near the Eddington
+          luminosity and at very low accretion rates.
+  \end{pts}
+\end{frame}
+
+% 29 ------------------------------------------------------------------------
+\begin{frame}{Conclusions}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.7em}
+    \item The disk has one temperature scale:
+          $\Tmax\propto(\Mdot/M^2)^{1/4}$.
+    \item \st{0.94 keV} for $10\,\Msun$ and \sm{742 \AA} for $10^8\,\Msun$
+          differ by $(10^7)^{1/4}=56$. Same physics.
+    \item Luminosity gives $\Mdot$. Luminosity and peak together give $M$.
+    \item Quasars: the far-ultraviolet slope matches, but 86--88\% are
+          redder than predicted at longer wavelengths.
+    \item LMC~X-3: good fits to 48 spectra with a constant
+          $\fcol=1.81\pm0.09$, as theory predicts.
+  \end{enumerate}
+\end{frame}
+
+% 30 ------------------------------------------------------------------------
+\begin{frame}{Thank you}
+  \begin{columns}[t]
+    \begin{column}{0.44\textwidth}
+      \textbf{Project repository}
+      \vspace{0.3em}
+
+      {\small
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}ll@{}}
+        \code{accretion\_disk/} & the model \\
+        \code{scripts/} & analysis and data \\
+        \code{report/} & full report \\
+        \code{notebooks/} & walkthrough \\
+        \code{video/} & narrated summary \\
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \textbf{Key references}
+      \vspace{0.3em}
+
+      {\footnotesize
+      \begin{itemize}
+        \setlength{\itemsep}{0.25em}
+        \item Shakura \& Sunyaev 1973, A\&A 24, 337
+        \item Nigro et al.\ 2022, A\&A 660, A18 (\code{agnpy})
+        \item Vanden Berk et al.\ 2001, AJ 122, 549
+        \item Shen et al.\ 2011, ApJS 194, 45
+        \item Orosz et al.\ 2014, ApJ 794, 154
+        \item Steiner et al.\ 2014, ApJL 793, L29
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

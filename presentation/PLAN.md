@@ -1,8 +1,24 @@
 # Plan: Beamer presentation
 
 A plan for a Beamer slide deck based on the project report
-(`report/report.pdf`). Nothing here is built yet. Section 8 lists the decisions
-that need your input before I start.
+(`report/report.pdf`).
+
+**Status: built.** The deck is `presentation/slides.pdf` (30 slides), built
+with the defaults proposed here: `metropolis` theme, placeholder author, no
+speaker notes, no backup slides. Section 8 lists those defaults; any of them
+can still be changed.
+
+Differences from this plan, made while checking the rendered slides:
+
+- **Slide 15** shows the figure beside three bullets, not across the full
+  width. A full-width figure would have been limited by the slide height and
+  its labels would have been about 6 pt.
+- **Figure legends are shorter on the slides** than in the report, and a few
+  moved, so that labels could be drawn at 7–8 pt without covering the data.
+  For example, the accretion-rate figure lists Eddington ratios only; the
+  accretion rates are in the table on slide 13.
+- **Slide 30** lists six references, not five (Orosz et al. 2014 added for
+  the LMC X-3 parameters).
 
 ## 1. Goal and assumptions
 
@@ -178,6 +194,8 @@ cd presentation && latexmk -pdf slides.tex
 - The existing tests still pass and the report figures are unchanged.
 
 ## 8. Decisions for you
+
+The deck was built with the first option in each item below.
 
 1. **Talk length.** I assumed 20–25 minutes. For a 10–12 minute slot, 30
    slides is too many to present; I would cut to about 15 and move the rest to
