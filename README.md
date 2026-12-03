@@ -60,6 +60,7 @@ presentation/
   slides.tex         Beamer slides (30 slides, 16:9)
   slides.pdf         Compiled slides
   PLAN.md            Slide-by-slide plan
+  SPEAKER_SCRIPT.md  Speaker script with timings and likely questions
 tests/               Physics, numerical and data-handling checks (pytest)
 figures/             Generated figures (PNG)
 results/             Generated summary tables (CSV and Markdown)
