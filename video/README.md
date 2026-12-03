@@ -22,6 +22,17 @@ Every curve in the video is computed from the project itself
 | 7 | `S7_Observations` | SDSS composite, slopes of 10⁵ quasars, RXTE fits to LMC X-3 (f_col ≈ 1.8) |
 | 8 | `S8_Conclusion` | Recap and what the model leaves out |
 
+## Out of date: the LMC X-3 part of scene 7
+
+The video was made before the LMC X-3 analysis was redone with the plain
+thin-disk model only. The last two beats of `S7_Observations` still show and
+narrate the earlier fit, which added a color correction and a power law and
+found a hardening factor of 1.8. The current analysis is in the report,
+section 5.3. Bringing the video up to date needs new narration for those two
+beats in `narration.py`, new LMC X-3 curves in `data_prep.py` (it still calls
+the removed `DiskPowerLawModel` and will stop with an error), a matching
+change to scene `S7_Observations`, and a re-render.
+
 ## Files
 
 | File | Purpose |

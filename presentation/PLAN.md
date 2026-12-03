@@ -8,6 +8,10 @@ with the defaults proposed here: `metropolis` theme, placeholder author, no
 speaker notes, no backup slides. Section 8 lists those defaults; any of them
 can still be changed.
 
+**Later change:** the LMC X-3 analysis was redone with the plain thin-disk
+model only (no color correction, no power law). Slides 24–29 were rewritten
+to match, so their content differs from the outline in section 5.
+
 Differences from this plan, made while checking the rendered slides:
 
 - **Slide 15** shows the figure beside three bullets, not across the full

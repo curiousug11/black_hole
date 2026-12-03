@@ -33,4 +33,4 @@ Re-run that script to reproduce it (existing files are not re-downloaded).
 * RXTE standard products are quick-look products. They are not corrected for
   detector dead time, and they do not include the Crab-based flux recalibration
   (`crabcor`) used by Steiner et al. (2014). That recalibration changes the
-  normalisation by ~10%, and hence the fitted f_col by ~2–3%.
+  normalisation by ~10%, and hence the black hole mass fitted to them by ~5%.

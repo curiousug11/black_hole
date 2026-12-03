@@ -242,29 +242,32 @@ near Mg II, and uncertainties of ~0.4 dex in the virial masses.
 
 **3. X-ray spectra of the black hole binary LMC X-3** (RXTE/PCA, 65 pointings
 in 1996–1999; `figures/obs3_lmcx3_spectrum.png`,
-`figures/obs4_lmcx3_population.png`). The model is folded through the PCA
-response and fitted over 3–20 keV, with the published mass, inclination and
-distance held fixed (6.98 M☉, 69.24°, 48.1 kpc). Each ring radiates a
-colour-corrected blackbody $f_{col}^{-4}B_\nu(f_{col}T)$, a power law is added
-for the weak Comptonised tail, and the accretion rate and $f_{col}$ are fitted.
-* 48 spectra are thermal-state (disk > 75% of counts, $\chi^2_\nu < 2$). They
-  are fitted well, with median $\chi^2_\nu = 0.79$.
-* They need $f_{col} = 1.81$, nearly constant (16–84%: 1.78–1.83) over the
-  fitted luminosity range $L/L_{Edd} \approx 0.16$–$0.87$. The systematic
-  uncertainty from $M$, $D$ and $i$ is ±0.09. This agrees with the theoretical
-  hardening factor of ~1.7 (Shimura & Takahara 1995).
-* Fixing $f_{col} = 1.7$ worsens the fits (median $\chi^2_\nu = 3.3$). Pure
-  blackbody rings ($f_{col} = 1$) are strongly ruled out (median
-  $\chi^2_\nu = 117$).
-* The disk flux scales as $T_{col}^{4.4}$, close to the $T^4$ expected for a
-  disk whose inner edge stays at a fixed radius (the ISCO).
+`figures/obs4_lmcx3_population.png`). The thin-disk model is used exactly as
+it stands: pure blackbody rings, nothing added. It is folded through the PCA
+response and fitted over 3–20 keV with the published inclination and distance
+held fixed (69.24°, 48.1 kpc). There are two fits:
+* **(A) Published mass fixed (6.98 M☉), accretion rate free.** The model fails
+  on every spectrum: median $\chi^2_\nu = 528$, best 41. A 7 M☉ disk bright
+  enough to supply the observed flux is too cool. It overshoots below 5 keV
+  and falls short by a factor of 6 at 10 keV.
+* **(B) Mass and accretion rate free.** The model fits 20 of the 65 spectra
+  acceptably (median $\chi^2_\nu = 1.01$). The other 45 have a high-energy
+  tail that no disk spectrum produces (median $\chi^2_\nu = 37$).
+  * The 20 good fits all need about the same mass, $M = 2.09 \pm 0.05$
+    (scatter) $\pm 0.10$ (systematic, from $D$ and $i$) M☉. That is 3.3 times
+    below the dynamical mass.
+  * Their disk flux scales as $T_{max}^{4.2}$ over a factor of 2.5 in
+    luminosity, close to the $T^4$ expected for an inner edge at a fixed
+    radius (the ISCO).
 
-So the Newtonian thin disk, given the dynamically measured mass, reproduces
-the X-ray spectra of a real stellar-mass black hole with a physically sensible
-spectral hardening factor. The fitted luminosities depend on the omitted
-relativistic effects and the Newtonian efficiency, so they are only
-indicative. Steiner et al. (2014), using a fully relativistic model, likewise
-find LMC X-3 frequently above 30% of Eddington.
+So the plain model gets the shape of the spectrum right, a multi-temperature
+disk with a stable inner edge, but the temperature wrong. The real disk looks
+about $3.3^{1/2} \approx 1.8$ times hotter than a blackbody disk of its size
+and luminosity. That is roughly the effect expected from electron scattering
+in the disk atmosphere (about 1.7; Shimura & Takahara 1995) together with
+relativistic effects, neither of which is in the model. The fitted mass also
+implies a luminosity above the Eddington limit, where the thin-disk assumption
+fails. So it is the mass a blackbody disk would need, not a measurement.
 
 ## Limitations
 
@@ -285,7 +288,8 @@ matter when comparing to real data:
 * **Non-blackbody radiative transfer.** In hot inner disks, electron
   scattering dominates the opacity, which hardens the spectrum. This is
   usually described by a color-correction factor $f_{col}\approx1.7$ for
-  X-ray binaries. Atomic edges and limb darkening also distort the local
+  X-ray binaries. The LMC X-3 fits above show an effect of about this size.
+  Atomic edges and limb darkening also distort the local
   spectra, especially in AGN disks.
 * **Additional emission components.** The model omits the hot Comptonizing
   corona (power-law X-rays), the reflection spectrum and Fe Kα line, jet

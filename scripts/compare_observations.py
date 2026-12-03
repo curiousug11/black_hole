@@ -13,8 +13,8 @@ Three comparisons are made (see data/observations/README.md for the data):
    against the slope the model predicts for each quasar's own black hole mass
    and Eddington ratio.
 3. RXTE/PCA X-ray spectra of the black hole binary LMC X-3, fitted with the
-   model (folded through the instrument response) using the published mass,
-   inclination and distance of the system.
+   thin-disk model alone (folded through the instrument response), first with
+   the published mass, inclination and distance, then with the mass free.
 
 Figures go to figures/obs*.png and tables to results/observations_*.
 """
@@ -57,7 +57,6 @@ LMCX3 = dict(
 )
 PCA_BAND = (3.0, 20.0)     # keV; Steiner et al. 2014 used 2.8-25 keV
 PCA_SYSTEMATIC = 0.01      # 1% systematic per channel, as in Steiner et al. 2014
-F_COL_STANDARD = 1.7       # spectral hardening factor (Shimura & Takahara 1995)
 
 # Continuum windows of Shen et al. (2011), rest frame, Angstrom
 SHEN_WINDOWS = {
@@ -317,13 +316,17 @@ def load_pca(obsid, date):
     return PCASpectrum(obsid, date, texp, e_lo, e_hi, resp, ch_lo, ch_hi, rate, err, use)
 
 
-class DiskPowerLawModel:
-    """Colour-corrected thin disk (fixed M, i, D) plus a power law, in photons/cm^2/s per bin.
+class DiskModel:
+    """The thin-disk model folded into photon counts per energy bin [photons/cm^2/s].
 
-    Each ring radiates a diluted blackbody f^-4 B_nu(f T): the spectral
-    hardening factor f shifts the colour temperature without changing the
-    bolometric flux.  Because B_nu(sT) = s^3 B_{nu/s}(T), the disk spectrum for
-    any (Mdot, f) is a rescaling of one precomputed template.
+    Pure blackbody rings, no extra components.  Distance and inclination are
+    fixed; the accretion rate and, optionally, the black hole mass are fitted.
+
+    For a disk extending to a fixed r_out/r_g, changing the mass by a factor m
+    scales every radius by m (areas by m^2), and changing Mdot/M^2 scales every
+    temperature by the same factor s.  Since B_nu(sT) = s^3 B_{nu/s}(T), the
+    spectrum for any (Mdot, M) is a rescaling of one precomputed template:
+        S(nu) = m^2 s^3 S0(nu / s),   s = [(Mdot/Mdot0) / m^2]^(1/4).
     """
 
     def __init__(self, e_lo, e_hi, mass_msun, inclination, distance_kpc, n_sub=4):
@@ -342,62 +345,56 @@ class DiskPowerLawModel:
         self.E = (e_lo[:, None] + w * (np.arange(n_sub) + 0.5)[None, :] / n_sub)  # keV
         self.dE = w / n_sub
         self.e_lo, self.e_hi = e_lo, e_hi
-        self.l_edd = eddington_luminosity(self.mass)
 
-    def disk_photons(self, mdot, f_col):
-        s = f_col * (mdot / self.mdot0) ** 0.25          # temperature scale factor
+    def _scales(self, mdot, mass_msun):
+        m = 1.0 if mass_msun is None else mass_msun * C.M_sun / self.mass
+        return m, ((mdot / self.mdot0) / m ** 2) ** 0.25
+
+    def disk_photons(self, mdot, mass_msun=None):
+        """Photons per cm^2 per s in each energy bin; mass defaults to the adopted one."""
+        m, s = self._scales(mdot, mass_msun)
         nu = self.E * C.keV / C.h
-        S = s ** 3 * np.exp(np.interp(np.log(nu / s), np.log(self.nu_t), self.logS0))
-        F_nu = self.cos_i / self.D ** 2 * f_col ** -4 * S   # erg/s/cm^2/Hz
-        F_E = F_nu * C.keV / C.h                           # erg/s/cm^2/keV
+        S = m ** 2 * s ** 3 * np.exp(np.interp(np.log(nu / s), np.log(self.nu_t), self.logS0))
+        F_E = self.cos_i / self.D ** 2 * S * C.keV / C.h        # erg/s/cm^2/keV
         return np.sum(F_E / (self.E * C.keV) * self.dE, axis=1)
 
-    def powerlaw_photons(self, norm, gamma):
-        if abs(gamma - 1.0) < 1e-6:
-            return norm * np.log(self.e_hi / self.e_lo)
-        return norm * (self.e_hi ** (1 - gamma) - self.e_lo ** (1 - gamma)) / (1 - gamma)
+    def T_max_keV(self, mdot, mass_msun=None):
+        _, s = self._scales(mdot, mass_msun)
+        return self.disk0.T_max * s * C.k_B / C.keV
 
-    def eddington_ratio(self, mdot):
-        return mdot * C.c ** 2 / 12.0 / self.l_edd
-
-    def T_max_keV(self, mdot):
-        return self.disk0.T_max * (mdot / self.mdot0) ** 0.25 * C.k_B / C.keV
+    def luminosity(self, mdot):
+        return mdot * C.c ** 2 / 12.0
 
     def disk_bolometric_flux(self, mdot):
         """Observed bolometric disk flux [erg/s/cm^2] for a flat disk at inclination i."""
-        return mdot * C.c ** 2 / 12.0 * self.cos_i / (2 * np.pi * self.D ** 2)
+        return self.luminosity(mdot) * self.cos_i / (2 * np.pi * self.D ** 2)
 
 
-def fit_pca(spec, model, f_col=None):
-    """Fit disk (+ power law) to one PCA spectrum.  ``f_col`` fixed if given."""
+def fit_pca(spec, model, free_mass=False):
+    """Fit the thin-disk model to one PCA spectrum.
+
+    Free parameters: the accretion rate, and the black hole mass if
+    ``free_mass``; otherwise the mass is the adopted (dynamical) one.
+    """
     sig = np.hypot(spec.rate_err, PCA_SYSTEMATIC * np.abs(spec.rate))[spec.use]
     data = spec.rate[spec.use]
-    free_f = f_col is None
+    m_adopt = model.mass / C.M_sun
 
     def unpack(p):
-        mdot = model.mdot0 * 10 ** p[0]
-        f = p[1] if free_f else f_col
-        norm, gamma = 10 ** p[-2], p[-1]
-        return mdot, f, norm, gamma
+        return model.mdot0 * 10 ** p[0], (m_adopt * 10 ** p[1] if free_mass else m_adopt)
 
-    def counts(p, parts=False):
-        mdot, f, norm, gamma = unpack(p)
-        d = model.disk_photons(mdot, f) @ spec.resp
-        pl = model.powerlaw_photons(norm, gamma) @ spec.resp
-        return (d, pl) if parts else d + pl
+    def counts(p):
+        mdot, mass = unpack(p)
+        return model.disk_photons(mdot, mass) @ spec.resp
 
     def resid(p):
         return (counts(p)[spec.use] - data) / sig
 
-    p0 = [0.0] + ([1.7] if free_f else []) + [-2.0, 2.5]
-    lo = [-3.0] + ([1.0] if free_f else []) + [-8.0, 1.5]
-    hi = [2.0] + ([3.5] if free_f else []) + [1.0, 4.0]
-    best = None
-    for start_mdot in (-1.0, 0.0):          # two starts guard against local minima
-        p0[0] = start_mdot
-        r = least_squares(resid, p0, bounds=(lo, hi), x_scale="jac")
-        if best is None or r.cost < best.cost:
-            best = r
+    lo, hi = ([-4.0, -1.3], [3.0, 1.0]) if free_mass else ([-4.0], [3.0])
+    starts = ([[-1.0, -0.5], [0.0, -0.5], [0.0, 0.0]] if free_mass
+              else [[-1.0], [0.0], [1.0]])           # several starts guard against local minima
+    best = min((least_squares(resid, p0, bounds=(lo, hi), x_scale="jac") for p0 in starts),
+               key=lambda r: r.cost)
     chi2 = 2 * best.cost
     dof = int(spec.use.sum()) - len(best.x)
     try:
@@ -405,19 +402,17 @@ def fit_pca(spec, model, f_col=None):
         perr = np.sqrt(np.diag(cov))
     except np.linalg.LinAlgError:
         perr = np.full(len(best.x), np.nan)
-    mdot, f, norm, gamma = unpack(best.x)
-    disk_c, pl_c = counts(best.x, parts=True)
-    band = spec.use
+    mdot, mass = unpack(best.x)
+    L = model.luminosity(mdot)
     return dict(
         obsid=spec.obsid, date=spec.date, exposure_s=spec.exposure,
-        eddington_ratio=model.eddington_ratio(mdot),
-        eddington_ratio_err=model.eddington_ratio(mdot) * np.log(10) * perr[0],
-        f_col=f, f_col_err=perr[1] if free_f else 0.0,
-        T_col_keV=f * model.T_max_keV(mdot),
+        mass_msun=mass, mass_err=mass * np.log(10) * perr[1] if free_mass else 0.0,
+        luminosity=L,
+        eddington_ratio=L / eddington_luminosity(mass * C.M_sun),
+        eddington_ratio_adopted=L / eddington_luminosity(model.mass),
+        T_max_keV=model.T_max_keV(mdot, mass),
         disk_flux_cgs=model.disk_bolometric_flux(mdot),
-        gamma=gamma, disk_count_fraction=float(disk_c[band].sum() / (disk_c + pl_c)[band].sum()),
-        chi2=chi2, dof=dof, net_rate=float(data.sum()),
-        _p=best.x, _counts=counts(best.x), _parts=(disk_c, pl_c),
+        chi2=chi2, dof=dof, _counts=counts(best.x),
     )
 
 
@@ -426,37 +421,44 @@ def lmcx3_comparison():
              if l and not l.startswith("#")]
     index = [(o, t) for o, t, _, status in index if status == "ok"]
     specs = [load_pca(o, t) for o, t in index]
-    model = DiskPowerLawModel(specs[0].e_lo, specs[0].e_hi, LMCX3["mass"],
-                              LMCX3["inclination"], LMCX3["distance"])
-    fits_free, fits_fixed = [], []
-    for spec in specs:
-        if not np.allclose(spec.e_lo, model.e_lo):
-            m = DiskPowerLawModel(spec.e_lo, spec.e_hi, LMCX3["mass"],
-                                  LMCX3["inclination"], LMCX3["distance"])
-        else:
-            m = model
-        fits_free.append(fit_pca(spec, m))
-        fits_fixed.append(fit_pca(spec, m, f_col=F_COL_STANDARD))
-    # thermal-state selection, following Steiner et al. (2014): disk-dominated, good fit
-    thermal = np.array([(r["disk_count_fraction"] > 0.75) and (r["chi2"] / r["dof"] < 2)
-                        for r in fits_free])
 
-    cols = ["obsid", "date", "exposure_s", "eddington_ratio", "eddington_ratio_err", "f_col",
-            "f_col_err", "T_col_keV", "disk_flux_cgs", "gamma", "disk_count_fraction", "chi2",
-            "dof", "chi2_fcol_1.7", "thermal_state"]
+    def make_model(spec, par=LMCX3):
+        return DiskModel(spec.e_lo, spec.e_hi, par["mass"], par["inclination"], par["distance"])
+
+    model = make_model(specs[0])
+    models = [model if np.allclose(sp.e_lo, model.e_lo) else make_model(sp) for sp in specs]
+    fits_fixed = [fit_pca(sp, m) for sp, m in zip(specs, models)]              # (A) published M
+    fits_free = [fit_pca(sp, m, free_mass=True) for sp, m in zip(specs, models)]  # (B) M free
+    # spectra that a bare disk can describe at all (acceptable fit with the mass free)
+    good = np.array([r["chi2"] / r["dof"] < 2 for r in fits_free])
+
+    cols = ["obsid", "date", "exposure_s",
+            "A_chi2", "A_dof", "A_L_over_LEdd",
+            "B_chi2", "B_dof", "B_mass_msun", "B_mass_err", "B_L_over_LEdd_adopted_mass",
+            "B_T_max_keV", "disk_flux_cgs", "acceptable_fit_B"]
     with open(RES_DIR / "observations_lmcx3_fits.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(cols)
-        for r, rf, th in zip(fits_free, fits_fixed, thermal):
-            w.writerow([r["obsid"], r["date"], f"{r['exposure_s']:.0f}"]
-                       + [f"{r[c]:.5g}" for c in cols[3:13]] + [f"{rf['chi2']:.2f}", int(th)])
+        for a, b, g in zip(fits_fixed, fits_free, good):
+            w.writerow([a["obsid"], a["date"], f"{a['exposure_s']:.0f}",
+                        f"{a['chi2']:.1f}", a["dof"], f"{a['eddington_ratio']:.4g}",
+                        f"{b['chi2']:.2f}", b["dof"], f"{b['mass_msun']:.4g}", f"{b['mass_err']:.2g}",
+                        f"{b['eddington_ratio_adopted']:.4g}", f"{b['T_max_keV']:.4g}",
+                        f"{b['disk_flux_cgs']:.4g}", int(g)])
+
+    chiA = np.array([r["chi2"] / r["dof"] for r in fits_fixed])
+    chiB = np.array([r["chi2"] / r["dof"] for r in fits_free])
+    mass = np.array([r["mass_msun"] for r in fits_free])
+    mass_e = np.array([r["mass_err"] for r in fits_free])
+    lamB = np.array([r["eddington_ratio_adopted"] for r in fits_free])
+    lamB_own = np.array([r["eddington_ratio"] for r in fits_free])
+    Tm = np.array([r["T_max_keV"] for r in fits_free])
+    Fd = np.array([r["disk_flux_cgs"] for r in fits_free])
 
     # ---- figure: example spectrum ------------------------------------------------
-    th_idx = np.where(thermal)[0]
-    ex = th_idx[np.argmin([abs(fits_free[i]["eddington_ratio"]
-                               - np.median([fits_free[k]["eddington_ratio"] for k in th_idx]))
-                           for i in th_idx])]
-    spec, r, rf = specs[ex], fits_free[ex], fits_fixed[ex]
+    g_idx = np.where(good)[0]
+    ex = g_idx[np.argmin(np.abs(lamB[g_idx] - np.median(lamB[g_idx])))]
+    spec, a, b = specs[ex], fits_fixed[ex], fits_free[ex]
     u = spec.use
     emid = 0.5 * (spec.ch_lo + spec.ch_hi)[u]
     ewid = (spec.ch_hi - spec.ch_lo)[u]
@@ -465,70 +467,64 @@ def lmcx3_comparison():
                                   gridspec_kw=dict(height_ratios=[3, 1.2], hspace=0.05))
     ax.errorbar(emid, spec.rate[u] / ewid, yerr=sig / ewid, xerr=ewid / 2, fmt="none",
                 ecolor=style.INK, elinewidth=1, label="RXTE/PCA data (background subtracted)")
-    ax.step(emid, r["_counts"][u] / ewid, where="mid", color=style.CAT[0], lw=1.8,
-            label=f"thin disk + power law, $f_{{col}}$ = {r['f_col']:.2f} (free)")
-    ax.step(emid, r["_parts"][0][u] / ewid, where="mid", color=style.CAT[0], lw=1, ls="--",
-            label="disk component")
-    ax.step(emid, rf["_counts"][u] / ewid, where="mid", color=style.CAT[1], lw=1.4,
-            label=f"$f_{{col}}$ = {F_COL_STANDARD} fixed")
+    ax.step(emid, a["_counts"][u] / ewid, where="mid", color=style.CAT[1], lw=1.6,
+            label=f"thin disk, published mass {LMCX3['mass']:.2f} M$_\\odot$")
+    ax.step(emid, b["_counts"][u] / ewid, where="mid", color=style.CAT[0], lw=1.8,
+            label=f"thin disk, mass free ({b['mass_msun']:.2f} M$_\\odot$)")
     ax.set_yscale("log")
+    ax.set_ylim(bottom=max(1e-4, 0.3 * np.min(np.abs(spec.rate[u]) / ewid)))
     ax.set_ylabel("counts s$^{-1}$ keV$^{-1}$")
-    ax.set_title(f"LMC X-3, RXTE obsid {spec.obsid} ({spec.date[:10]}), "
-                 f"L/L$_{{Edd}}$ = {r['eddington_ratio']:.2f}", loc="left")
+    ax.set_title(f"LMC X-3, RXTE obsid {spec.obsid} ({spec.date[:10]})", loc="left")
     ax.legend(fontsize=8, loc="lower left")
     axr.axhline(0, color=style.INK_2, lw=0.8)
-    axr.plot(emid, (spec.rate[u] - r["_counts"][u]) / sig, "o", ms=3.5, color=style.CAT[0],
-             label=f"free $f_{{col}}$: $\\chi^2$/dof = {r['chi2']:.0f}/{r['dof']}")
-    axr.plot(emid, (spec.rate[u] - rf["_counts"][u]) / sig, "s", ms=3, color=style.CAT[1],
-             label=f"$f_{{col}}$ = 1.7: $\\chi^2$/dof = {rf['chi2']:.0f}/{rf['dof']}")
+    axr.plot(emid, (spec.rate[u] - b["_counts"][u]) / sig, "o", ms=3.5, color=style.CAT[0],
+             label=f"mass free: $\\chi^2$/dof = {b['chi2']:.0f}/{b['dof']}")
     axr.set_xscale("log")
     axr.xaxis.set_minor_formatter(NullFormatter())
     axr.set_xticks([3, 5, 10, 20])
     axr.set_xticklabels(["3", "5", "10", "20"])
-    axr.set_ylim(-6.5, 9.5)
+    axr.set_ylim(-4.5, 4.5)
     axr.set_xlabel("Energy [keV]")
     axr.set_ylabel(r"(data$-$model)/$\sigma$")
-    axr.legend(fontsize=7.5, loc="upper left", ncol=2)
+    axr.legend(fontsize=7.5, loc="upper left")
     fig.savefig(FIG_DIR / "obs3_lmcx3_spectrum.png")
     plt.close(fig)
 
     # ---- figure: population ------------------------------------------------------
-    lam = np.array([r["eddington_ratio"] for r in fits_free])
-    lam_e = np.array([r["eddington_ratio_err"] for r in fits_free])
-    fcol = np.array([r["f_col"] for r in fits_free])
-    fcol_e = np.array([r["f_col_err"] for r in fits_free])
-    Tcol = np.array([r["T_col_keV"] for r in fits_free])
-    Fd = np.array([r["disk_flux_cgs"] for r in fits_free])
-
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
     ax = axes[0]
-    ax.errorbar(lam[thermal], fcol[thermal], xerr=lam_e[thermal], yerr=fcol_e[thermal], fmt="o",
-                ms=5, color=style.CAT[0], ecolor=style.CAT[0], elinewidth=0.8,
-                mec=style.SURFACE, label="thermal state")
-    ax.plot(lam[~thermal], fcol[~thermal], "o", ms=5, color=style.CAT[1], mec=style.SURFACE,
-            label="other (power law > 25% or poor fit)")
-    med = np.median(fcol[thermal])
-    ax.axhline(med, color=style.CAT[0], lw=1, ls="--")
-    ax.axhspan(1.6, 1.8, color=style.INK_2, alpha=0.12, lw=0)
-    ax.text(lam.min() * 1.05, 1.62, r"theory: $f_{col}\approx1.6$–$1.8$", fontsize=8, color=style.INK_2)
-    ax.set_ylim(0.9, 2.5)
+    ax.axhspan(LMCX3["mass"] - LMCX3["mass_err"], LMCX3["mass"] + LMCX3["mass_err"],
+               color=style.CAT[1], alpha=0.18, lw=0)
+    ax.axhline(LMCX3["mass"], color=style.CAT[1], lw=1.2)
+    ax.text(lamB.min() * 1.05, LMCX3["mass"] + LMCX3["mass_err"] + 0.25,
+            "dynamical mass (Orosz et al. 2014)", fontsize=8, color=style.CAT[1])
+    ax.errorbar(lamB[good], mass[good], yerr=mass_e[good], fmt="o", ms=5, color=style.CAT[0],
+                ecolor=style.CAT[0], elinewidth=0.8, mec=style.SURFACE, label=r"acceptable fit ($\chi^2_\nu<2$)")
+    ax.plot(lamB[~good], mass[~good], "o", ms=5, color=style.INK_2, alpha=0.45,
+            mec=style.SURFACE, label="poor fit (hard tail)")
     ax.set_xscale("log")
-    ax.set_xlabel(r"fitted L/L$_{Edd}$ (model, $\eta$ = 1/12)")
-    ax.set_ylabel(r"fitted hardening factor $f_{col}$")
-    ax.set_title(f"(a) $f_{{col}}$ needed by the model (median {med:.2f})", loc="left")
-    ax.legend(fontsize=8, loc="upper right")
+    ax.set_xticks([0.03, 0.1, 0.3, 1.0])
+    ax.set_xticklabels(["0.03", "0.1", "0.3", "1"])
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.set_ylim(0, 9.5)
+    ax.set_xlabel(r"luminosity, L/L$_{Edd}$ for the dynamical mass")
+    ax.set_ylabel(r"fitted black hole mass [M$_\odot$]")
+    ax.set_title(f"(a) Mass the thin disk needs (median {np.median(mass[good]):.2f} M$_\\odot$)",
+                 loc="left")
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles[::-1], labels[::-1], fontsize=8, loc="center right")   # acceptable first
 
     ax = axes[1]
-    for mask, color in [(thermal, style.CAT[0]), (~thermal, style.CAT[1])]:
-        ax.loglog(Tcol[mask], Fd[mask], "o", ms=5, color=color, mec=style.SURFACE)
-    tt = np.geomspace(Tcol.min() * 0.9, Tcol.max() * 1.1, 50)
-    k = np.median(Fd[thermal] / Tcol[thermal] ** 4)
-    ax.loglog(tt, k * tt ** 4, color=style.INK_2, ls="--", lw=1, label=r"$F\propto T^4$ (constant inner radius)")
-    slope = np.polyfit(np.log(Tcol[thermal]), np.log(Fd[thermal]), 1)[0]
-    ax.set_xlabel(r"color temperature $f_{col}\,kT_{max}$ [keV]")
+    ax.loglog(Tm[good], Fd[good], "o", ms=5, color=style.CAT[0], mec=style.SURFACE)
+    tt = np.geomspace(Tm[good].min() * 0.9, Tm[good].max() * 1.1, 50)
+    k = np.median(Fd[good] / Tm[good] ** 4)
+    ax.loglog(tt, k * tt ** 4, color=style.INK_2, ls="--", lw=1,
+              label=r"$F\propto T^4$ (constant inner radius)")
+    slope = np.polyfit(np.log(Tm[good]), np.log(Fd[good]), 1)[0]
+    ax.set_xlabel(r"fitted peak temperature $kT_{max}$ [keV]")
     ax.set_ylabel(r"bolometric disk flux [erg s$^{-1}$ cm$^{-2}$]")
-    ax.set_xticks([0.3, 0.5, 1.0])
-    ax.set_xticklabels(["0.3", "0.5", "1"])
+    ax.set_xticks([0.8, 1.0, 1.2, 1.5])
+    ax.set_xticklabels(["0.8", "1", "1.2", "1.5"])
     ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_title(f"(b) Flux–temperature relation (fitted slope {slope:.2f})", loc="left")
     ax.legend(fontsize=8, loc="upper left")
@@ -536,46 +532,40 @@ def lmcx3_comparison():
     fig.savefig(FIG_DIR / "obs4_lmcx3_population.png")
     plt.close(fig)
 
-    # ---- systematic uncertainty of f_col from the adopted M, D and i -------------
+    # ---- systematic uncertainty of the fitted mass from the adopted D and i -------
     syst = []
-    for label, key, sign in [("M -1 sigma", "mass", -1), ("M +1 sigma", "mass", +1),
-                             ("D -1 sigma", "distance", -1), ("D +1 sigma", "distance", +1),
+    for label, key, sign in [("D -1 sigma", "distance", -1), ("D +1 sigma", "distance", +1),
                              ("i -1 sigma", "inclination", -1), ("i +1 sigma", "inclination", +1)]:
         par = dict(LMCX3)
         par[key] = LMCX3[key] + sign * LMCX3[f"{key}_err"]
-        fs = []
-        for spec, th in zip(specs, thermal):
-            if th:
-                mv = DiskPowerLawModel(spec.e_lo, spec.e_hi, par["mass"], par["inclination"],
-                                       par["distance"])
-                fs.append(fit_pca(spec, mv)["f_col"])
-        syst.append((label, f"{par[key]:.4g}", float(np.median(fs))))
-    with open(RES_DIR / "observations_lmcx3_fcol_systematics.csv", "w", newline="") as fh:
+        ms = [fit_pca(sp, make_model(sp, par), free_mass=True)["mass_msun"]
+              for sp, g in zip(specs, good) if g]
+        syst.append((label, f"{par[key]:.4g}", float(np.median(ms))))
+    m_med = float(np.median(mass[good]))
+    with open(RES_DIR / "observations_lmcx3_mass_systematics.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["variation", "value", "median_f_col_thermal"])
-        w.writerow(["fiducial", "", f"{np.median(fcol[thermal]):.4f}"])
+        w.writerow(["variation", "value", "median_fitted_mass_msun"])
+        w.writerow(["adopted", "", f"{m_med:.4f}"])
         for row in syst:
             w.writerow([row[0], row[1], f"{row[2]:.4f}"])
-    dev = np.array([row[2] for row in syst]) - np.median(fcol[thermal])
-    syst_err = float(np.sqrt(np.sum([max(abs(dev[2 * k]), abs(dev[2 * k + 1])) ** 2
-                                     for k in range(3)])))
+    dev = np.array([row[2] for row in syst]) - m_med
+    syst_err = float(np.sqrt(sum(max(abs(dev[2 * k]), abs(dev[2 * k + 1])) ** 2
+                                 for k in range(2))))
 
-    # pure (undiluted) blackbody rings, f_col = 1, for the thermal-state spectra
-    chi_bb = np.array([(lambda r: r["chi2"] / r["dof"])(fit_pca(spec, model, f_col=1.0))
-                       for spec, th in zip(specs, thermal) if th])
-
-    chi_free = np.array([r["chi2"] / r["dof"] for r in fits_free])
-    chi_fix = np.array([rf["chi2"] / rf["dof"] for rf in fits_fixed])
-    return dict(n_obs=len(specs), n_thermal=int(thermal.sum()),
-                fcol_median=float(med),
-                fcol_p16=float(np.percentile(fcol[thermal], 16)),
-                fcol_p84=float(np.percentile(fcol[thermal], 84)),
-                lam_min=float(lam[thermal].min()), lam_max=float(lam[thermal].max()),
-                FT_slope=float(slope), fcol_syst=syst_err, fcol_syst_rows=syst,
-                chi2nu_free_median=float(np.median(chi_free[thermal])),
-                chi2nu_fixed_median=float(np.median(chi_fix[thermal])),
-                chi2nu_bb_median=float(np.median(chi_bb)),
-                example_obsid=specs[ex].obsid)
+    return dict(n_obs=len(specs), n_good=int(good.sum()),
+                chiA_median=float(np.median(chiA)), chiA_min=float(chiA.min()),
+                chiA_good_median=float(np.median(chiA[good])),
+                lamA_median=float(np.median([r["eddington_ratio"] for r in fits_fixed])),
+                chiB_median_all=float(np.median(chiB)),
+                chiB_median_good=float(np.median(chiB[good])),
+                mass_median=m_med,
+                mass_p16=float(np.percentile(mass[good], 16)),
+                mass_p84=float(np.percentile(mass[good], 84)),
+                mass_syst=syst_err, mass_syst_rows=syst,
+                lam_min=float(lamB[good].min()), lam_max=float(lamB[good].max()),
+                lam_own_median=float(np.median(lamB_own[good])),
+                FT_slope=float(slope), example_obsid=specs[ex].obsid,
+                example_lam=float(lamB[ex]))
 
 
 def main():
@@ -600,14 +590,22 @@ def main():
                      f"| {s['model_median']:.2f} ({s['model_p16']:.2f}, {s['model_p84']:.2f}) "
                      f"| {s['diff_median']:+.2f} | {1 - s['frac_obs_bluer_than_model']:.3f} |")
     lines += ["", "## 3. LMC X-3, RXTE/PCA (1996–1999)", "",
-              f"* Observations fitted: {xrb['n_obs']}; thermal-state (disk > 75% of 3–20 keV counts, chi2/dof < 2): {xrb['n_thermal']}",
-              f"* Fitted L/L_Edd range (thermal state): {xrb['lam_min']:.3f} – {xrb['lam_max']:.3f}",
-              f"* Fitted f_col: median {xrb['fcol_median']:.3f} (16–84%: {xrb['fcol_p16']:.3f} – {xrb['fcol_p84']:.3f})",
-              f"* Systematic error on f_col from M, D, i (each +/-1 sigma, added in quadrature): +/-{xrb['fcol_syst']:.3f}",
-              "  " + "; ".join(f"{a}: {c:.3f}" for a, _, c in xrb["fcol_syst_rows"]),
-              f"* Disk flux vs colour temperature: F ~ T^{xrb['FT_slope']:.2f} (constant inner radius predicts T^4)",
-              f"* Median chi2/dof: f_col free {xrb['chi2nu_free_median']:.2f}; f_col = 1.7 fixed {xrb['chi2nu_fixed_median']:.2f}; "
-              f"f_col = 1 (pure blackbody) {xrb['chi2nu_bb_median']:.1f}",
+              "Thin-disk model only (pure blackbody rings, no additional components), "
+              f"fitted over 3–20 keV with i = {LMCX3['inclination']} deg and D = {LMCX3['distance']} kpc fixed.", "",
+              f"* Spectra fitted: {xrb['n_obs']}",
+              f"* (A) mass fixed at {LMCX3['mass']} Msun, accretion rate free: median chi2/dof = {xrb['chiA_median']:.0f} "
+              f"(best {xrb['chiA_min']:.0f}); fitted L/L_Edd median {xrb['lamA_median']:.2f}",
+              f"* (B) mass and accretion rate free: acceptable fits (chi2/dof < 2) for {xrb['n_good']} of {xrb['n_obs']}; "
+              f"median chi2/dof {xrb['chiB_median_good']:.2f} for those, {xrb['chiB_median_all']:.1f} for all",
+              f"  - on those {xrb['n_good']} spectra fit (A) gives median chi2/dof = {xrb['chiA_good_median']:.0f}",
+              f"* Fitted mass (B, acceptable fits): median {xrb['mass_median']:.2f} Msun "
+              f"(16–84%: {xrb['mass_p16']:.2f} – {xrb['mass_p84']:.2f}); systematic from D, i (+/-1 sigma, quadrature): "
+              f"+/-{xrb['mass_syst']:.2f}",
+              "  " + "; ".join(f"{a}: {c:.2f}" for a, _, c in xrb["mass_syst_rows"]),
+              f"* Ratio dynamical/fitted mass: {LMCX3['mass'] / xrb['mass_median']:.2f}",
+              f"* Luminosity of acceptable fits: L/L_Edd {xrb['lam_min']:.2f} – {xrb['lam_max']:.2f} for the dynamical mass "
+              f"(median {xrb['lam_own_median']:.2f} for the fitted mass)",
+              f"* Disk flux vs peak temperature (acceptable fits): F ~ T^{xrb['FT_slope']:.2f} (constant inner radius predicts T^4)",
               f"* Example spectrum (Fig. obs3): obsid {xrb['example_obsid']}"]
     text = "\n".join(lines) + "\n"
     (RES_DIR / "observations_summary.md").write_text(text)

@@ -56,7 +56,6 @@
 \newcommand{\rg}{r_{\mathrm{g}}}
 \newcommand{\Tmax}{T_{\max}}
 \newcommand{\nupk}{\nu_{\mathrm{peak}}}
-\newcommand{\fcol}{f_{\mathrm{col}}}
 \newcommand{\al}{\alpha_\lambda}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\st}[1]{\textcolor{stellar}{\textbf{#1}}}     % stellar-mass
@@ -623,67 +622,70 @@
         \item $D=48.1\pm2.2$\,kpc
       \end{pts}
       \vspace{0.5em}
-      So $\rin=6\,\rg=\SI{62}{km}$, with no freedom.
+      So $\rin=6\,\rg=\SI{62}{km}$.
 
       \vspace{0.8em}
       \textbf{Data}\\[0.3em]
       65 RXTE spectra, 3--20\,keV, folded through the detector response.
     \end{column}
     \begin{column}{0.50\textwidth}
-      \textbf{Model}
+      \textbf{Model}\\[0.3em]
+      The thin disk exactly as it stands: pure blackbody rings, nothing
+      added. $i$ and $D$ fixed.
+
+      \vspace{0.8em}
+      \textbf{Two fits}
       \begin{pts}
-        \item The ring-sum disk, plus a power law for the weak high-energy
-              tail.
-        \item Each ring is a \alert{color-corrected} blackbody:
-              \[ I_\nu=\fcol^{-4}\,B_\nu(\fcol T) \]
-        \item Free parameters: $\Mdot$, $\fcol$, and the power-law
-              normalization and index.
+        \item \sm{(A) Mass fixed} at $6.98\,\Msun$; only $\Mdot$ free.
+              A direct test.
+        \item \st{(B) Mass and $\Mdot$ free.} What mass does the model
+              need?
       \end{pts}
-      \vspace{0.3em}
-      {\small Theory predicts a hardening factor $\fcol\approx1.7$.}
     \end{column}
   \end{columns}
 \end{frame}
 
 % 25 ------------------------------------------------------------------------
-\begin{frame}{The model fits}
+\begin{frame}{With the measured mass, the model fails}
   \begin{columns}[c]
     \begin{column}{0.60\textwidth}
       \centering
       \includegraphics[width=\linewidth]{obs3_lmcx3_spectrum.pdf}
     \end{column}
     \begin{column}{0.38\textwidth}
-      48 thermal-state spectra.\\[0.2em]
       Median $\chi^2$ per degree of freedom:
 
       \vspace{0.6em}
       \renewcommand{\arraystretch}{1.3}
       \begin{tabular}{@{}lr@{}}
         \toprule
-        $\fcol$ free & \alert{\textbf{0.79}} \\
-        $\fcol=1.7$ fixed & 3.3 \\
-        $\fcol=1$ (blackbody) & 117 \\
+        \sm{(A)} mass fixed, all 65 & \alert{\textbf{528}} \\
+        \st{(B)} mass free, best 20 & 1.01 \\
+        \st{(B)} mass free, other 45 & 37 \\
         \bottomrule
       \end{tabular}
 
       \vspace{0.9em}
-      {\small Blackbody rings that match the flux are far too cool to match
-      the spectrum.}
+      {\small (A): a $7\,\Msun$ disk bright enough to match the flux is far
+      too cool.\\[0.3em]
+      (B): the other 45 spectra have a hard tail no disk can produce.}
     \end{column}
   \end{columns}
 \end{frame}
 
 % 26 ------------------------------------------------------------------------
-\begin{frame}{One number, constant, as predicted}
+\begin{frame}{The mass the disk needs}
   \centering
-  \includegraphics[width=0.90\textwidth]{obs4_lmcx3_population.pdf}
-  \vspace{-0.6em}
+  \includegraphics[width=0.80\textwidth]{obs4_lmcx3_population.pdf}
+  \vspace{-0.8em}
   \[
-    \fcol=1.81\pm0.03\ (\text{scatter})\ \pm0.09\ (\text{systematic})
-    \qquad\text{theory: about 1.7}
+    M_{\mathrm{fit}}=2.09\pm0.11\,\Msun
+    \qquad\text{vs.}\qquad
+    M_{\mathrm{dyn}}=6.98\pm0.56\,\Msun
   \]
-  \takeaway{Flux $\propto T^{4.4}$, close to $T^4$: the inner edge of the
-  disk stays put.}
+  \vspace{-0.6em}
+  \takeaway{Flux $\propto T^{4.2}$: the inner edge stays put.\\
+  But the disk is $\sim1.8\times$ hotter than a blackbody disk of its size.}
 \end{frame}
 
 % ===========================================================================
@@ -694,11 +696,14 @@
 \begin{frame}{What works and what doesn't}
   \begin{columns}[t]
     \begin{column}{0.46\textwidth}
-      \st{Stellar-mass black hole: success}
+      \st{Stellar-mass black hole: shape right, temperature wrong}
       \begin{pts}
-        \item Matches the shape and the normalization of real X-ray spectra.
-        \item Needs one extra number, $\fcol$, which is constant and has its
-              expected value.
+        \item A disk with a fixed inner edge describes the disk-dominated
+              spectra.
+        \item But only with a mass $3.3\times$ too small: the real disk is
+              $\sim1.8\times$ hotter.
+        \item Expected from electron scattering in the disk atmosphere
+              ($\sim1.7\times$) and relativity, neither in the model.
       \end{pts}
     \end{column}
     \begin{column}{0.50\textwidth}
@@ -726,8 +731,8 @@
           and heats the disk.
     \item \textbf{Light propagation.} Doppler boosting and light bending
           make the spectral shape depend on inclination.
-    \item \textbf{Disk atmospheres.} A single hardening factor is an
-          approximation, least reliable for quasar disks.
+    \item \textbf{Disk atmospheres.} Real atmospheres are not blackbodies;
+          hot disks look about 1.7 times hotter.
     \item \textbf{Other components.} Corona, jets, dust and the host galaxy
           all add light.
     \item \textbf{Validity.} The thin-disk solution fails near the Eddington
@@ -746,8 +751,8 @@
     \item Luminosity gives $\Mdot$. Luminosity and peak together give $M$.
     \item Quasars: the far-ultraviolet slope matches, but 86--88\% are
           redder than predicted at longer wavelengths.
-    \item LMC~X-3: good fits to 48 spectra with a constant
-          $\fcol=1.81\pm0.09$, as theory predicts.
+    \item LMC~X-3: fails with the measured mass; with the mass free it
+          needs $2.1\,\Msun$, a third of the dynamical $7.0\,\Msun$.
   \end{enumerate}
 \end{frame}
 

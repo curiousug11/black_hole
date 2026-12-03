@@ -53,7 +53,6 @@
 \newcommand{\rg}{r_{\mathrm{g}}}
 \newcommand{\Tmax}{T_{\max}}
 \newcommand{\nupk}{\nu_{\mathrm{peak}}}
-\newcommand{\fcol}{f_{\mathrm{col}}}
 \newcommand{\al}{\alpha_\lambda}
 \newcommand{\code}[1]{\texttt{#1}}
 
@@ -85,11 +84,12 @@ X-rays in one case and ultraviolet light in the other. Against observations
 the model has mixed success. For about $10^5$ SDSS quasars it matches the
 median far-ultraviolet continuum slope, but 86--88\% of quasars are redder
 than predicted in the near-ultraviolet and optical. For the black hole binary
-LMC~X-3, with mass, inclination and distance fixed to published values, it
-fits 48 thermal-state RXTE spectra well (median $\chi^2_\nu=0.79$) with a
-nearly constant spectral hardening factor $\fcol=1.81\pm0.09$, close to the
-value of about 1.7 expected from disk-atmosphere theory. Pure blackbody
-emission is excluded.
+LMC~X-3, with mass, inclination and distance fixed to published values, the
+model fails to fit any of 65 RXTE spectra. With the mass left free it fits
+the 20 most disk-dominated spectra and shows the stable inner radius expected
+of a thin disk, but only for a mass of $2.1\,\Msun$, a third of the dynamical
+$7.0\,\Msun$: the real disk is hotter than a blackbody disk of its luminosity
+and size.
 \end{abstract}
 
 % ===========================================================================
@@ -667,8 +667,8 @@ spectrum.
       ratio (\cref{sec:slopes}) \\
     RXTE spectra of LMC~X-3 (HEASARC archive) &
       65 pointed observations, 1996--1999, 3--20\,keV &
-      fits to X-ray spectra with mass, inclination and distance fixed
-      (\cref{sec:lmcx3}) \\
+      fits to X-ray spectra with inclination and distance fixed, and the
+      mass fixed or free (\cref{sec:lmcx3}) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -814,8 +814,8 @@ is small. And its system parameters are known independently:
 \citet{Orosz2014} measured a black hole mass $M=6.98\pm0.56\,\Msun$ and an
 orbital inclination $i=69.24\pm0.72^\circ$ from the motion and light curve
 of the companion star. For the distance we adopt $D=48.1\pm2.2$\,kpc
-\citep{Orosz2009}, following \citet{Steiner2014}. With these fixed, the
-model has no freedom in its inner radius: $\rin=6\rg$ is \SI{62}{km}.
+\citep{Orosz2009}, following \citet{Steiner2014}. With these values the model
+has no freedom in its inner radius: $\rin=6\rg$ is \SI{62}{km}.
 
 \paragraph{Data.} We use spectra from the Proportional Counter Array (PCA)
 of the Rossi X-ray Timing Explorer (RXTE), taken from the standard products
@@ -828,125 +828,122 @@ a 1\% systematic uncertainty to each channel, as \citet{Steiner2014} did.
 The hydrogen column toward LMC~X-3, $4\times10^{20}$\,cm$^{-2}$, absorbs
 less than 1\% of the flux above 3\,keV and is neglected.
 
-\paragraph{Model.} We fit the ring-sum disk of \cref{sec:ringsum} with two
-additions that the data require. First, each ring radiates a
-\emph{color-corrected} blackbody,
+\paragraph{Model.} We fit the thin-disk model of \cref{sec:model,sec:ringsum}
+exactly as it stands. Every ring radiates a pure blackbody at its effective
+temperature, \cref{eq:Tr}, and nothing is added for emission from outside
+the disk. The model photon spectrum is folded through the response matrix of
+each observation and fitted to the count rates by least squares, with the
+inclination and distance fixed. We make two fits:
+\begin{enumerate}[label=(\Alph*)]
+  \item \emph{Mass fixed} at the dynamical value. Only the accretion rate is
+        free. This is a direct test of the model with one parameter.
+  \item \emph{Mass and accretion rate free.} This asks what the model needs
+        in order to fit. The mass sets the inner radius and hence the area
+        of the disk; together with the accretion rate it fixes both the
+        temperature and the normalization of the spectrum.
+\end{enumerate}
+
+\paragraph{Fit A: the published mass.} The model fails for every one of the
+65 spectra. The median $\chi^2_\nu$ is 528, and the best is 41.
+\Cref{fig:obsspec} shows why. A disk around a $7\,\Msun$ black hole that is
+luminous enough to supply the observed flux is too cool: the best compromise
+overshoots the data below 5\,keV and falls increasingly short above it, by a
+factor of 6 at 10\,keV and more than 10 above 12\,keV.
+
+\paragraph{Fit B: mass free.} With the mass free the model fits 20 of the
+65 spectra acceptably ($\chi^2_\nu<2$; median 1.01). These are the most
+disk-dominated observations. The other 45 contain more high-energy emission
+than any disk spectrum can produce (median $\chi^2_\nu=37$), the hard tail
+discussed in \cref{sec:limitations}. For the 20 acceptable fits the mass
+comes out nearly the same in every spectrum (\cref{fig:obspop}a):
 \begin{equation}
-  I_\nu=\fcol^{-4}\,B_\nu(\fcol T).
-  \label{eq:fcol}
+  M_{\mathrm{fit}}=2.09\pm0.05\;(\text{scatter})\;\pm0.10\;(\text{systematic})\;\Msun .
+  \label{eq:mfit}
 \end{equation}
-In the hot inner disk, electron scattering dominates the opacity, and the
-emergent spectrum resembles a blackbody at a temperature higher than the
-effective temperature by a ``spectral hardening factor'' $\fcol$, diluted
-so that the emitted flux is unchanged. Atmosphere calculations give
-$\fcol\approx1.7$ \citep{ShimuraTakahara1995}. Second, a power law
-represents the weak high-energy tail produced by Compton scattering in a
-hot corona.
-
-The model photon spectrum is folded through the response matrix of each
-observation and fitted to the count rates by least squares. There are four
-free parameters: the accretion rate, $\fcol$, and the normalization and
-photon index of the power law. Because $M$, $i$ and $D$ are fixed, the
-accretion rate sets the luminosity and the effective temperature together,
-and $\fcol$ is the only freedom left to match the observed color. It is
-therefore measured by the data.
-
-We call a spectrum ``thermal-state'' if the disk supplies more than 75\% of
-the 3--20\,keV counts and the reduced chi-squared $\chi^2_\nu$ is below 2,
-criteria similar to those of \citet{Steiner2014}. Of the 65 spectra, 48
-qualify.
-
-\paragraph{Results.} \Cref{fig:obsspec} shows a representative fit. The
-model describes the thermal-state spectra well, with a median
-$\chi^2_\nu=0.79$. The fitted hardening factor is nearly the same in every
-spectrum (\cref{fig:obspop}a):
-\begin{equation}
-  \fcol=1.81\pm0.03\;(\text{scatter})\;\pm0.09\;(\text{systematic}).
-  \label{eq:fcolresult}
-\end{equation}
-The first uncertainty is the 16th--84th percentile range over the 48
-spectra. The second comes from refitting all of them with $M$, $D$ and $i$
-each shifted by its $1\sigma$ uncertainty (\cref{tab:fcolsyst}); the mass
-dominates. The result agrees with the theoretical value of about 1.7.
+The first uncertainty is the 16th--84th percentile range over the 20
+spectra. The second comes from refitting them with $D$ and $i$ each shifted
+by its $1\sigma$ uncertainty (\cref{tab:masssyst}). The fitted mass is a
+factor of 3.3 below the dynamical mass, far outside the uncertainties of
+either.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=0.74\textwidth]{obs3_lmcx3_spectrum.pdf}
-  \caption{RXTE/PCA spectrum of LMC~X-3 from 1997 December 12 (observation
-  20188-02-21-00), at a fitted $\ledd=0.36$. \emph{Top:} data and the
-  best-fitting model with $\fcol$ free (blue; the dashed line is the disk
-  component alone) and with $\fcol$ fixed at 1.7 (orange). \emph{Bottom:}
-  residuals in units of the uncertainty.}
+  \caption{RXTE/PCA spectrum of LMC~X-3 from 1998 April 6 (observation
+  30087-02-05-00). \emph{Top:} data and the best-fitting thin disk with the
+  published mass (orange, fit A; $\chi^2/\mathrm{dof}=23\,534/44$) and with
+  the mass free (blue, fit B; best-fitting mass $2.13\,\Msun$).
+  \emph{Bottom:} residuals of fit B in units of the uncertainty.}
   \label{fig:obsspec}
 \end{figure}
 
 \begin{table}[tbp]
   \centering
-  \caption{Sensitivity of the hardening factor to the adopted system
-  parameters: median $\fcol$ of the 48 thermal-state spectra when each
-  parameter is shifted by $\pm1\sigma$.}
-  \label{tab:fcolsyst}
+  \caption{Sensitivity of the fitted mass (fit B) to the adopted distance
+  and inclination: median mass of the 20 acceptable fits when each is
+  shifted by $\pm1\sigma$.}
+  \label{tab:masssyst}
   \small
   \begin{tabular}{@{}lccc@{}}
     \toprule
     Parameter & $-1\sigma$ & Adopted & $+1\sigma$ \\
     \midrule
-    Mass, $6.98\pm0.56\,\Msun$ & 1.73 & 1.81 & 1.88 \\
-    Distance, $48.1\pm2.2$\,kpc & 1.85 & 1.81 & 1.77 \\
-    Inclination, $69.24\pm0.72^\circ$ & 1.82 & 1.81 & 1.79 \\
+    Distance, $48.1\pm2.2$\,kpc & $2.00\,\Msun$ & $2.09\,\Msun$ & $2.19\,\Msun$ \\
+    Inclination, $69.24\pm0.72^\circ$ & $2.06\,\Msun$ & $2.09\,\Msun$ & $2.13\,\Msun$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Two further results support the model.
-\begin{itemize}
-  \item \emph{Blackbody rings fail.} With $\fcol=1$ the median $\chi^2_\nu$
-        is 117. With $M$, $i$ and $D$ fixed, a disk of pure blackbodies
-        that matches the observed flux is far too cool to match the observed
-        spectrum. The spectral hardening is detected directly. Fixing
-        $\fcol=1.7$ gives a median $\chi^2_\nu$ of 3.3: close, but the
-        data prefer the slightly larger value.
-  \item \emph{The inner radius is stable.} Over the range of the
-        thermal-state fits, $\ledd\approx0.16$--$0.87$, the disk flux varies
-        as $F\propto T_{\mathrm{col}}^{4.4}$, where
-        $T_{\mathrm{col}}=\fcol\Tmax$ (\cref{fig:obspop}b). A disk whose
-        inner edge stays at a fixed radius while the accretion rate changes
-        obeys $F\propto T^4$. The data are close to that law, as
-        \citet{Steiner2014} found with a relativistic model, and consistent
-        with an inner edge at the ISCO.
-\end{itemize}
+\paragraph{The inner radius is stable.} Over the 20 acceptable fits the
+luminosity changes by a factor of 2.5 ($L/\LEdd=0.25$--0.63 for the
+dynamical mass), and the disk flux varies with the fitted peak temperature
+as $F\propto\Tmax^{4.2}$ (\cref{fig:obspop}b). A disk whose inner edge
+stays at a fixed radius while the accretion rate changes obeys
+$F\propto T^4$. The data are close to that law, as \citet{Steiner2014}
+found with a relativistic model, and consistent with an inner edge at the
+ISCO. The constant fitted mass is the same result: in the model the mass
+sets the inner radius.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth]{obs4_lmcx3_population.pdf}
-  \caption{Fits to the 65 RXTE/PCA spectra of LMC~X-3. Blue points are the
-  48 thermal-state spectra and orange points the remainder. (a) Fitted
-  hardening factor against fitted Eddington ratio, with $1\sigma$ errors
-  for the thermal-state spectra. The dashed line is their median and the
-  gray band the theoretical range. (b) Bolometric disk flux against color
-  temperature, with the relation $F\propto T^4$ expected for a constant
-  inner radius.}
+  \caption{Fits of the thin-disk model with the mass free (fit B) to the
+  65 RXTE/PCA spectra of LMC~X-3. Blue points are the 20 acceptable fits
+  and gray points the remainder. (a) Fitted mass against luminosity, with
+  $1\sigma$ errors for the acceptable fits. The orange line and band are the
+  dynamical mass \citep{Orosz2014}. (b) Bolometric disk flux against fitted
+  peak temperature for the acceptable fits, with the relation
+  $F\propto T^4$ expected for a constant inner radius.}
   \label{fig:obspop}
 \end{figure}
 
-\paragraph{Caveats.} Our $\fcol$ is an effective value. Beyond atmospheric
-hardening, it absorbs everything that the Newtonian model leaves out, in
-particular the relativistic effects of \cref{sec:limitations}, which are
-significant at an inclination of \ang{69}. It also depends on the absolute
-flux calibration of the PCA; the calibration correction applied by
-\citet{Steiner2014} would change it by 2--3\%. The fitted Eddington ratios
-are model-dependent for the same reasons. They are high: for comparison,
-only 391 of the 1454 thermal-state spectra of \citet{Steiner2014} had
-$L/\LEdd$ between 0.05 and 0.3. The thin-disk assumption is doubtful at the
-upper end of our range.
+\paragraph{What the discrepancy means.} With the distance and inclination
+fixed, the fitted mass is set by the apparent emitting area of the disk: the
+observed flux and color temperature require an area, and in the model the
+area scales as $M^2$. A mass 3.3 times too small means that the disk looks
+hotter than a blackbody disk of its true size and luminosity, by a factor
+$3.3^{1/2}\approx1.8$ in temperature. An effect of this size is expected.
+Electron scattering in the hot inner disk makes its emergent spectrum harder
+than a blackbody at the effective temperature, by a factor of about 1.7
+\citep{ShimuraTakahara1995}, and the relativistic effects of
+\cref{sec:limitations}, which matter at an inclination of \ang{69}, also
+change the apparent temperature. The plain model contains neither. Its fitted
+mass also implies a luminosity above the Eddington limit (median
+$L/\LEdd=1.3$ for $2.1\,\Msun$), where the thin-disk assumption itself fails.
+The fitted mass should therefore not be read as a measurement: it is the
+mass a pure blackbody disk would need, and the discrepancy is the quantity
+of interest. The fits also depend on the absolute flux calibration of the
+PCA; the correction applied by \citet{Steiner2014} would change the fitted
+mass by about 5\%.
 
 \subsection{Summary of the comparison}\label{sec:obs-summary}
 
-For the stellar-mass black hole the model succeeds. Given an independent
-mass, inclination and distance, it reproduces the X-ray spectra of LMC~X-3
-over a factor of five in luminosity with one additional number, a hardening
-factor that is constant and has the value expected from theory. For quasars
-the success is partial. The model accounts for a blue continuum that peaks
+For the stellar-mass black hole the plain model fails quantitatively. With
+the measured mass it cannot fit any spectrum of LMC~X-3. With the mass free
+it fits the disk-dominated spectra and shows the fixed inner radius expected
+of a thin disk, but only with a mass 3.3 times too small. It gets the shape
+of the spectrum right and the temperature wrong. For quasars the success is
+also partial. The model accounts for a blue continuum that peaks
 in the far ultraviolet, and for the typical far-ultraviolet slope. But
 quasars are redder than bare disks in the near-ultraviolet and optical, and
 their slopes do not follow the predicted trend with $\Tmax$.
@@ -974,10 +971,12 @@ these give $\Tmax\propto(\Mdot/M^2)^{1/4}$, and the rest follows:
         gives $\Mdot$, the second $\Mdot/M^2$, and the two together give
         the mass or, if the mass is known, the inner radius of the disk.
 \end{itemize}
-The fits to LMC~X-3 show that this is more than a scaling argument. With no
-adjustable geometry, the model matches the shape and the normalization of
-real spectra at the level of the data, once the known departure from
-blackbody emission is included.
+The fits to LMC~X-3 support the structure of the model but not its
+temperature scale. A multi-temperature disk with an inner edge at a fixed
+radius describes the shape of the disk-dominated spectra to within their
+uncertainties. But a disk of pure blackbodies around a black hole of the
+measured mass is too cool by a factor of about 1.8, which is why the free
+mass comes out 3.3 times too small.
 
 \subsection{Why quasars are redder than the model}\label{sec:disc-quasars}
 
@@ -1033,14 +1032,18 @@ inclination. In the model, inclination changes only the normalization. In
 reality it also changes the shape, and an inclined disk appears hotter than
 \cref{eq:Fnu} predicts.
 
-\paragraph{Disk atmospheres.} A single hardening factor is an
-approximation to the true emergent spectrum. It works well for the hot
-disks of X-ray binaries, as \cref{sec:lmcx3} shows. In the cooler disks of
-AGN, absorption edges and lines are important and the departures from a
-blackbody are more complicated.
+\paragraph{Disk atmospheres.} A real disk atmosphere is not a blackbody.
+In the hot inner disks of X-ray binaries, electron scattering dominates the
+opacity and makes the emergent spectrum harder than a blackbody at the
+effective temperature, by a factor of about 1.7 in temperature
+\citep{ShimuraTakahara1995}. This is the size of the discrepancy found for
+LMC~X-3 (\cref{sec:lmcx3}). In the cooler disks of AGN, absorption edges and
+lines are important and the departures from a blackbody are more
+complicated.
 
 \paragraph{Other emission components.} The thermal disk is one of several
-components. A hot corona adds a power law of Comptonized X-rays, and
+components. A hot corona adds a power law of Comptonized X-rays, which is
+why the model cannot fit 45 of the 65 spectra of LMC~X-3, and
 reflection of those X-rays from the disk adds features such as the iron
 K$\alpha$ line. Jets emit synchrotron radiation. In AGN, the broad-line
 region, a dusty torus and the host galaxy contribute from the infrared to
@@ -1065,9 +1068,9 @@ Three extensions would address the main limitations: a relativistic
 temperature profile with black hole spin as a parameter, ray tracing from
 the disk to the observer, and a corona. For X-ray binaries these are the
 ingredients of the relativistic disk models used in continuum fitting
-\citep{Steiner2014}. Fitting LMC~X-3 with such a model would show how much
-of the difference between our $\fcol=1.81$ and the theoretical 1.7 is due
-to relativity. For quasars, the next step is observational: repeating the
+\citep{Steiner2014}. Adding them, together with the spectral hardening of
+disk atmospheres, would test whether these effects account for the full
+factor of 3.3 between the fitted and dynamical masses of LMC~X-3. For quasars, the next step is observational: repeating the
 slope comparison on spectra from which the host galaxy and line emission
 have been removed would show whether the disagreement lies in the disk
 model or in what surrounds the disk.
@@ -1103,15 +1106,17 @@ conclusions are as follows.
         ratio, and the observed slopes do not show the predicted dependence
         on $\Tmax$.
   \item For LMC~X-3, with mass, inclination and distance fixed, the model
-        fits 48 thermal-state spectra with a constant hardening factor
-        $\fcol=1.81\pm0.09$, consistent with theory. Pure blackbody
-        emission is ruled out, and the flux--temperature relation indicates
-        a stable inner radius.
+        fits none of 65 spectra. With the mass free it fits the 20 most
+        disk-dominated spectra and shows a stable inner radius, but needs
+        $M=2.09\pm0.11\,\Msun$, a third of the dynamical mass: the real disk
+        is about 1.8 times hotter than a blackbody disk of its size.
 \end{enumerate}
-The thin-disk model is thus quantitatively successful for a stellar-mass
-black hole and only qualitatively successful for quasars. The pattern of its
-failure for quasars, too red and too uniform, points to light that does not
-come from a bare disk.
+The thin-disk model thus captures the structure of the thermal emission
+but not its details. For the stellar-mass black hole it gets the shape of
+the spectrum right and the temperature wrong, by an amount that disk
+atmospheres and relativity are expected to supply. For quasars, the pattern
+of its failure, too red and too uniform, points to light that does not come
+from a bare disk.
 
 % ===========================================================================
 \appendix

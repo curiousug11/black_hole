@@ -15,11 +15,15 @@
 
 ## 3. LMC X-3, RXTE/PCA (1996–1999)
 
-* Observations fitted: 65; thermal-state (disk > 75% of 3–20 keV counts, chi2/dof < 2): 48
-* Fitted L/L_Edd range (thermal state): 0.162 – 0.866
-* Fitted f_col: median 1.806 (16–84%: 1.778 – 1.829)
-* Systematic error on f_col from M, D, i (each +/-1 sigma, added in quadrature): +/-0.087
-  M -1 sigma: 1.732; M +1 sigma: 1.877; D -1 sigma: 1.848; D +1 sigma: 1.766; i -1 sigma: 1.820; i +1 sigma: 1.790
-* Disk flux vs colour temperature: F ~ T^4.36 (constant inner radius predicts T^4)
-* Median chi2/dof: f_col free 0.79; f_col = 1.7 fixed 3.30; f_col = 1 (pure blackbody) 117.0
-* Example spectrum (Fig. obs3): obsid 20188-02-21-00
+Thin-disk model only (pure blackbody rings, no additional components), fitted over 3–20 keV with i = 69.24 deg and D = 48.1 kpc fixed.
+
+* Spectra fitted: 65
+* (A) mass fixed at 6.98 Msun, accretion rate free: median chi2/dof = 528 (best 41); fitted L/L_Edd median 0.77
+* (B) mass and accretion rate free: acceptable fits (chi2/dof < 2) for 20 of 65; median chi2/dof 1.01 for those, 20.0 for all
+  - on those 20 spectra fit (A) gives median chi2/dof = 475
+* Fitted mass (B, acceptable fits): median 2.09 Msun (16–84%: 2.07 – 2.16); systematic from D, i (+/-1 sigma, quadrature): +/-0.10
+  D -1 sigma: 2.00; D +1 sigma: 2.19; i -1 sigma: 2.06; i +1 sigma: 2.13
+* Ratio dynamical/fitted mass: 3.33
+* Luminosity of acceptable fits: L/L_Edd 0.25 – 0.63 for the dynamical mass (median 1.32 for the fitted mass)
+* Disk flux vs peak temperature (acceptable fits): F ~ T^4.16 (constant inner radius predicts T^4)
+* Example spectrum (Fig. obs3): obsid 30087-02-05-00

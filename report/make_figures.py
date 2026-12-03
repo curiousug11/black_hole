@@ -234,21 +234,25 @@ def _slides_obs3(fig):
     fig.set_size_inches(7.5, 5.2)
     top, bottom = fig.axes[:2]
     bottom.set_ylabel(r"residual / $\sigma$")
-    _relabel(top, [r"disk + power law, $f_{col}$ free", "disk component",
-                   r"$f_{col}$ = 1.7 fixed", "RXTE/PCA data"], fontsize=8, loc="lower left")
-    _relabel(bottom, [r"$f_{col}$ free", r"$f_{col}$ = 1.7"], fontsize=8, loc="upper right",
-             ncol=2)
+    labels = top.get_legend_handles_labels()[1]
+    masses = [lab[lab.index("(") + 1:lab.index(")")] if "(" in lab else lab.split()[-2] + " M$_\\odot$"
+              for lab in labels[:2]]
+    _relabel(top, [f"published mass, {masses[0]}", f"mass free, {masses[1]}", "RXTE/PCA data"],
+             fontsize=8, loc="lower left")
+    _relabel(bottom, [bottom.get_legend_handles_labels()[1][0].replace("mass free: ", "")],
+             fontsize=8, loc="upper left")
 
 
 def _slides_obs4(fig):
     a, b = fig.axes[:2]
-    a.set_title("(a) Hardening factor", loc="left")
+    a.set_title("(a) Mass the disk needs", loc="left")
     b.set_title("(b) Flux–temperature relation", loc="left")
+    a.set_xlabel(r"L/L$_{Edd}$ (dynamical mass)")
     for text in a.texts:
-        if text.get_text().startswith("theory"):
-            text.set_text("theory")
-            text.set_position((0.009, 1.66))
-    _relabel(a, ["other spectra", "thermal state"], fontsize=8, loc="upper right")
+        if text.get_text().startswith("dynamical"):
+            text.set_text("dynamical mass")
+    handles = a.get_legend_handles_labels()[0][::-1]     # acceptable fits first, as in the report
+    a.legend(handles, ["acceptable fit", "poor fit"], fontsize=8, loc="center right")
     _relabel(b, [r"$F\propto T^4$"], fontsize=8.5, loc="upper left")
 
 
